@@ -1,4 +1,3 @@
-
 function calculateBMI() {
 
     let weight = document.getElementById("weight").value;
