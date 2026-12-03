@@ -2,11 +2,10 @@ body {
     font-family: Arial, sans-serif;
     background-color: #f2f2f2;
     display: flex;
-    flex-direction: column;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
     gap: 20px;
-    min-height: 100vh;
+    height: 100vh;
     margin: 0;
     padding: 20px;
     box-sizing: border-box;
@@ -14,11 +13,33 @@ body {
 
 .container {
     background-color: white;
-    padding: 30px;
-    width: 300px;
+    padding: 24px;
     border-radius: 10px;
     text-align: center;
     box-shadow: 0 0 10px lightgray;
+    box-sizing: border-box;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+}
+
+.container h2 {
+    margin: 0 0 12px 0;
+}
+
+.card-bmi {
+    flex: 0 0 280px;
+}
+
+.card-tracker {
+    flex: 1 1 340px;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+}
+
+.card-foods {
+    flex: 1.4 1 440px;
+    max-width: 620px;
 }
 
 input {
@@ -48,25 +69,121 @@ button:last-of-type {
     margin-top: 20px;
 }
 
-#calorieMessage {
-    margin-top: 10px;
-}
-
-#foodList,
-#allFoods {
-    list-style: none;
-    padding: 0;
-    margin: 15px 0 0 0;
+.goal-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     text-align: left;
 }
 
-#foodList li,
+.goal-row label {
+    flex: none;
+}
+
+.goal-row input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+.add-row {
+    display: flex;
+    gap: 8px;
+}
+
+.add-row input {
+    width: auto;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+#foodName {
+    flex: 2;
+}
+
+#foodCalories {
+    flex: 1;
+}
+
+.button-row {
+    display: flex;
+    justify-content: center;
+}
+
+#calorieMessage {
+    min-height: 18px;
+    font-size: 14px;
+}
+
+.container h3 {
+    margin: 8px 0 4px 0;
+    font-size: 16px;
+    text-align: left;
+}
+
+#foodList {
+    flex: 1 1 auto;
+    min-height: 60px;
+    overflow-y: auto;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+}
+
+#foodList li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #ddd;
+    font-size: 14px;
+}
+
+#calorieSummary {
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+#calorieSummary p {
+    margin: 4px 0;
+}
+
+#allFoods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0 0;
+    text-align: left;
+}
+
 #allFoods li {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid #ddd;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+
+.food-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.food-info strong {
+    font-size: 13px;
+}
+
+.food-info span {
+    font-size: 12px;
+    color: #666;
 }
 
 ul button.delete-btn,
@@ -90,14 +207,10 @@ ul button.add-btn {
     color: #888;
 }
 
-#calorieSummary {
-    margin-top: 15px;
-}
-
 .bar {
-    width: 90%;
+    width: 100%;
     height: 20px;
-    margin: 10px auto 5px auto;
+    margin: 12px 0 5px 0;
     background-color: #ddd;
     border-radius: 10px;
     overflow: hidden;
@@ -119,11 +232,30 @@ ul button.add-btn {
 }
 
 #barLabel {
-    margin-bottom: 10px;
+    margin-bottom: 4px;
     font-size: 14px;
 }
 
 .hint {
+    margin: 0 0 4px 0;
     font-size: 13px;
     color: #666;
+}
+
+@media (max-width: 960px) {
+
+    body {
+        flex-direction: column;
+        align-items: center;
+        height: auto;
+    }
+
+    .container {
+        flex: none;
+        width: 100%;
+        max-width: 420px;
+        max-height: none;
+        overflow-y: visible;
+    }
+
 }
