@@ -23,6 +23,30 @@
 
     </div>
 
+    <div class="container">
+
+        <h2>Calorie Tracker</h2>
+
+        <label>Daily Calorie Goal</label>
+        <input type="number" id="goal" value="2000" oninput="updateSummary()">
+
+        <label>Food</label>
+        <input type="text" id="foodName" placeholder="e.g. Rice">
+
+        <label>Calories (kcal)</label>
+        <input type="number" id="foodCalories" placeholder="e.g. 200">
+
+        <button onclick="addFood()">Add</button>
+        <button onclick="resetCalories()">Reset</button>
+
+        <div id="calorieMessage"></div>
+
+        <ul id="foodList"></ul>
+
+        <div id="calorieSummary"></div>
+
+    </div>
+
     <script src="script.js"></script>
 </body>
 </html>
