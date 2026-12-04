@@ -30,6 +30,11 @@
         <label>Daily Calorie Goal</label>
         <input type="number" id="goal" value="2000" oninput="updateSummary()">
 
+        <div class="bar">
+            <div id="barFill" class="bar-fill"></div>
+        </div>
+        <div id="barLabel"></div>
+
         <label>Food</label>
         <input type="text" id="foodName" placeholder="e.g. Rice">
 
@@ -41,9 +46,19 @@
 
         <div id="calorieMessage"></div>
 
+        <h3>Today's Food</h3>
         <ul id="foodList"></ul>
 
         <div id="calorieSummary"></div>
+
+    </div>
+
+    <div class="container">
+
+        <h2>Food List</h2>
+        <p class="hint">Pick a food to add it to today's list. Calories are estimates per serving.</p>
+
+        <ul id="allFoods"></ul>
 
     </div>
 
