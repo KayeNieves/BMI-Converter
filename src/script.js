@@ -107,10 +107,18 @@ function addListedFood(index) {
     document.getElementById("calorieMessage").textContent = "";
 
     showFoods();
+    scrollFoodListToEnd();
 
 }
 
 let foods = [];
+
+function scrollFoodListToEnd() {
+
+    let list = document.getElementById("foodList");
+    list.scrollTop = list.scrollHeight;
+
+}
 
 function addFood() {
 
@@ -130,6 +138,7 @@ function addFood() {
     document.getElementById("calorieMessage").textContent = "";
 
     showFoods();
+    scrollFoodListToEnd();
 
 }
 
@@ -185,7 +194,7 @@ function updateSummary() {
     }
 
     let goal = Number(document.getElementById("goal").value);
-    let summary = "<p>Eaten: " + eaten + " kcal</p>";
+    let summary = "<p>Eaten: <b>" + eaten + " kcal</b></p>";
 
     let barFill = document.getElementById("barFill");
     let barLabel = document.getElementById("barLabel");
@@ -208,13 +217,13 @@ function updateSummary() {
 
         let remaining = goal - eaten;
 
-        summary += "<p>Goal: " + goal + " kcal</p>";
+        summary += "<p>Goal: <b>" + goal + " kcal</b></p>";
 
         if (remaining >= 0) {
-            summary += "<p><b>Remaining: " + remaining + " kcal</b></p>";
+            summary += "<p class=\"remaining\">Remaining: <b>" + remaining + " kcal</b></p>";
         }
         else {
-            summary += "<p><b>Over by " + Math.abs(remaining) + " kcal</b></p>";
+            summary += "<p class=\"remaining over\">Over by <b>" + Math.abs(remaining) + " kcal</b></p>";
         }
 
     }
@@ -351,6 +360,7 @@ function showAuth(mode) {
     authMode = mode;
     let isSignup = mode === "signup";
 
+    document.getElementById("tabs").className = isSignup ? "tabs signup" : "tabs";
     document.getElementById("loginTab").className = isSignup ? "tab" : "tab active";
     document.getElementById("signupTab").className = isSignup ? "tab active" : "tab";
     document.getElementById("confirmBox").hidden = !isSignup;
@@ -528,3 +538,26 @@ function initAuth() {
 }
 
 initAuth();
+
+// ---------- Enter key shortcuts ----------
+
+function initKeys() {
+
+    let shortcuts = [
+        { id: "weight", action: calculateBMI },
+        { id: "height", action: calculateBMI },
+        { id: "foodName", action: addFood },
+        { id: "foodCalories", action: addFood }
+    ];
+
+    for (let i = 0; i < shortcuts.length; i++) {
+        document.getElementById(shortcuts[i].id).addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                shortcuts[i].action();
+            }
+        });
+    }
+
+}
+
+initKeys();
