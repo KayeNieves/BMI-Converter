@@ -1,3 +1,62 @@
+// ---------- Save and load (per user, in this browser) ----------
+
+let currentUser = null;
+
+function dataKey() {
+
+    return "bmiData_" + currentUser.toLowerCase();
+
+}
+
+function saveData() {
+
+    if (currentUser === null) return;
+
+    try {
+        localStorage.setItem(dataKey(), JSON.stringify({
+            foods: foods,
+            goal: document.getElementById("goal").value,
+            weight: document.getElementById("weight").value,
+            height: document.getElementById("height").value
+        }));
+    }
+    catch (error) {
+    }
+
+}
+
+function loadData() {
+
+    document.getElementById("goal").value = 2000;
+    document.getElementById("weight").value = "";
+    document.getElementById("height").value = "";
+
+    try {
+        let saved = JSON.parse(localStorage.getItem(dataKey()));
+
+        if (saved === null || typeof saved !== "object") { showFoods(); return; }
+
+        if (Array.isArray(saved.foods)) {
+            foods = saved.foods.filter(function (food) {
+                return food && typeof food.name === "string" && Number.isFinite(food.calories);
+            });
+        }
+
+        if (saved.goal) document.getElementById("goal").value = saved.goal;
+        if (saved.weight) document.getElementById("weight").value = saved.weight;
+        if (saved.height) document.getElementById("height").value = saved.height;
+    }
+    catch (error) {
+    }
+
+    showFoods();
+
+    if (document.getElementById("weight").value !== "" && document.getElementById("height").value !== "") {
+        calculateBMI();
+    }
+
+}
+
 function calculateBMI() {
 
     let weight = document.getElementById("weight").value;
@@ -31,6 +90,8 @@ function calculateBMI() {
         "<h3>Your BMI: " + bmi.toFixed(2) + "</h3>" +
         "<p>Category: " + category + "</p>";
 
+    saveData();
+
 }
 
 function resetBMI() {
@@ -38,6 +99,8 @@ function resetBMI() {
     document.getElementById("weight").value = "";
     document.getElementById("height").value = "";
     document.getElementById("result").innerHTML = "";
+
+    saveData();
 
 }
 
@@ -260,6 +323,8 @@ function updateSummary() {
 
     document.getElementById("calorieSummary").innerHTML = summary;
 
+    saveData();
+
 }
 
 function resetCalories() {
@@ -401,6 +466,9 @@ function showAuth(mode) {
 
 function showLoggedIn(name) {
 
+    currentUser = name;
+    loadData();
+
     document.getElementById("authCard").hidden = true;
     document.getElementById("app").hidden = false;
     document.getElementById("topBar").hidden = false;
@@ -523,6 +591,8 @@ function logout() {
     }
     catch (error) {
     }
+
+    currentUser = null;
 
     resetCalories();
     resetBMI();
