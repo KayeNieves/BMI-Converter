@@ -1,27 +1,35 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BMI Calculator</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+    <div class="bg" aria-hidden="true">
+        <span class="blob blob-1"></span>
+        <span class="blob blob-2"></span>
+        <span class="blob blob-3"></span>
+    </div>
+
     <div class="topbar" id="topBar" hidden>
         <span id="userLabel"></span>
-        <button id="logoutBtn" onclick="logout()">Log Out</button>
+        <button id="logoutBtn" class="tint" onclick="logout()">Log Out</button>
     </div>
 
     <div class="container card-auth" id="authCard">
 
         <h2>Welcome</h2>
 
-        <div class="tabs">
+        <div class="tabs" id="tabs">
             <button id="loginTab" class="tab active" onclick="showAuth('login')">Log In</button>
             <button id="signupTab" class="tab" onclick="showAuth('signup')">Create Account</button>
         </div>
 
         <label>Username</label>
-        <input type="text" id="authUsername" autocomplete="username">
+        <input type="text" id="authUsername" autocomplete="username" autofocus>
 
         <label>Password</label>
         <input type="password" id="authPassword" autocomplete="current-password">
@@ -31,7 +39,7 @@
             <input type="password" id="authConfirm" autocomplete="new-password">
         </div>
 
-        <button id="authSubmit" onclick="submitAuth()">Log In</button>
+        <button id="authSubmit" class="primary" onclick="submitAuth()">Log In</button>
 
         <div id="authMessage" class="auth-message"></div>
 
@@ -49,8 +57,10 @@
         <label>Height (cm)</label>
         <input type="number" id="height" placeholder="Enter your height">
 
-        <button onclick="calculateBMI()">Calculate</button>
-        <button onclick="resetBMI()">Reset</button>
+        <div class="button-row">
+            <button class="primary" onclick="calculateBMI()">Calculate</button>
+            <button class="secondary" onclick="resetBMI()">Reset</button>
+        </div>
 
         <div id="result"></div>
 
@@ -76,8 +86,8 @@
         </div>
 
         <div class="button-row">
-            <button onclick="addFood()">Add</button>
-            <button onclick="resetCalories()">Reset</button>
+            <button class="primary" onclick="addFood()">Add</button>
+            <button class="secondary" onclick="resetCalories()">Reset</button>
         </div>
 
         <div id="calorieMessage"></div>
