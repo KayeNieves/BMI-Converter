@@ -4,7 +4,7 @@ function calculateBMI() {
     let height = document.getElementById("height").value;
 
     if (weight <= 0 || height <= 0 || weight == "" || height == "") {
-        document.getElementById("result").innerHTML = "Please enter valid values.";
+        document.getElementById("result").innerHTML = "<p>Please enter valid values.</p>";
         return;
     }
 
@@ -104,6 +104,7 @@ function addListedFood(index) {
     let food = foodList[index];
 
     foods.push({ name: food.name + " (" + food.serving + ")", calories: food.calories });
+    lastAdded = foods.length - 1;
     document.getElementById("calorieMessage").textContent = "";
 
     showFoods();
@@ -112,6 +113,7 @@ function addListedFood(index) {
 }
 
 let foods = [];
+let lastAdded = -1;
 
 function scrollFoodListToEnd() {
 
@@ -132,6 +134,7 @@ function addFood() {
     }
 
     foods.push({ name: name, calories: calories });
+    lastAdded = foods.length - 1;
 
     document.getElementById("foodName").value = "";
     document.getElementById("foodCalories").value = "";
@@ -144,8 +147,23 @@ function addFood() {
 
 function deleteFood(index) {
 
-    foods.splice(index, 1);
-    showFoods();
+    let food = foods[index];
+    let row = document.getElementById("foodList").children[index];
+
+    if (row) {
+        if (row.classList.contains("leaving")) return;
+        row.classList.add("leaving");
+    }
+
+    setTimeout(function () {
+        let position = foods.indexOf(food);
+
+        if (position !== -1) {
+            foods.splice(position, 1);
+        }
+
+        showFoods();
+    }, 220);
 
 }
 
@@ -165,6 +183,10 @@ function showFoods() {
 
         let item = document.createElement("li");
 
+        if (i === lastAdded) {
+            item.className = "new";
+        }
+
         let text = document.createElement("span");
         text.textContent = foods[i].name + " - " + foods[i].calories + " kcal";
 
@@ -180,6 +202,8 @@ function showFoods() {
         list.appendChild(item);
 
     }
+
+    lastAdded = -1;
 
     updateSummary();
 
@@ -351,6 +375,8 @@ function setAuthMessage(text, type) {
 
     let message = document.getElementById("authMessage");
     message.textContent = text;
+    message.className = "auth-message";
+    void message.offsetWidth;
     message.className = "auth-message " + type;
 
 }
