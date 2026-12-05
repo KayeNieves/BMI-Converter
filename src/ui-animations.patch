@@ -1,0 +1,306 @@
+diff --git a/src/script.js b/src/script.js
+index 19059c1..b3deed7 100644
+--- a/src/script.js
++++ b/src/script.js
+@@ -4,7 +4,7 @@ function calculateBMI() {
+     let height = document.getElementById("height").value;
+ 
+     if (weight <= 0 || height <= 0 || weight == "" || height == "") {
+-        document.getElementById("result").innerHTML = "Please enter valid values.";
++        document.getElementById("result").innerHTML = "<p>Please enter valid values.</p>";
+         return;
+     }
+ 
+@@ -104,6 +104,7 @@ function addListedFood(index) {
+     let food = foodList[index];
+ 
+     foods.push({ name: food.name + " (" + food.serving + ")", calories: food.calories });
++    lastAdded = foods.length - 1;
+     document.getElementById("calorieMessage").textContent = "";
+ 
+     showFoods();
+@@ -112,6 +113,7 @@ function addListedFood(index) {
+ }
+ 
+ let foods = [];
++let lastAdded = -1;
+ 
+ function scrollFoodListToEnd() {
+ 
+@@ -132,6 +134,7 @@ function addFood() {
+     }
+ 
+     foods.push({ name: name, calories: calories });
++    lastAdded = foods.length - 1;
+ 
+     document.getElementById("foodName").value = "";
+     document.getElementById("foodCalories").value = "";
+@@ -144,8 +147,23 @@ function addFood() {
+ 
+ function deleteFood(index) {
+ 
+-    foods.splice(index, 1);
+-    showFoods();
++    let food = foods[index];
++    let row = document.getElementById("foodList").children[index];
++
++    if (row) {
++        if (row.classList.contains("leaving")) return;
++        row.classList.add("leaving");
++    }
++
++    setTimeout(function () {
++        let position = foods.indexOf(food);
++
++        if (position !== -1) {
++            foods.splice(position, 1);
++        }
++
++        showFoods();
++    }, 220);
+ 
+ }
+ 
+@@ -165,6 +183,10 @@ function showFoods() {
+ 
+         let item = document.createElement("li");
+ 
++        if (i === lastAdded) {
++            item.className = "new";
++        }
++
+         let text = document.createElement("span");
+         text.textContent = foods[i].name + " - " + foods[i].calories + " kcal";
+ 
+@@ -181,6 +203,8 @@ function showFoods() {
+ 
+     }
+ 
++    lastAdded = -1;
++
+     updateSummary();
+ 
+ }
+@@ -351,6 +375,8 @@ function setAuthMessage(text, type) {
+ 
+     let message = document.getElementById("authMessage");
+     message.textContent = text;
++    message.className = "auth-message";
++    void message.offsetWidth;
+     message.className = "auth-message " + type;
+ 
+ }
+diff --git a/src/style.css b/src/style.css
+index 484c6cf..21a37d4 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -272,6 +272,8 @@ input::-webkit-inner-spin-button {
+ /* ---------- Buttons ---------- */
+ 
+ button {
++    position: relative;
++    overflow: hidden;
+     height: var(--control-h);
+     padding: 0 18px;
+     border: none;
+@@ -280,12 +282,16 @@ button {
+     font-size: 15px;
+     font-weight: 600;
+     cursor: pointer;
+-    transition: transform 0.15s, filter 0.2s, background-color 0.2s;
++    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s, filter 0.2s, background-color 0.2s, color 0.2s;
+     -webkit-tap-highlight-color: transparent;
+ }
+ 
++button:hover {
++    transform: translateY(-2px);
++}
++
+ button:active {
+-    transform: scale(0.97);
++    transform: scale(0.95);
+ }
+ 
+ button:focus-visible {
+@@ -466,16 +472,19 @@ button.tint {
+     width: 0%;
+     height: 100%;
+     border-radius: 999px;
+-    background: var(--good);
++    background-color: var(--good);
++    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
++    background-size: 200% 100%;
++    animation: shimmer 2.2s linear infinite;
+     transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s;
+ }
+ 
+ .bar-fill.warning {
+-    background: var(--warn);
++    background-color: var(--warn);
+ }
+ 
+ .bar-fill.over {
+-    background: var(--bad);
++    background-color: var(--bad);
+ }
+ 
+ #barLabel {
+@@ -632,6 +641,144 @@ ul button.delete-btn {
+     color: var(--error-text);
+ }
+ 
++/* ---------- Animations and blur effects ---------- */
++
++@keyframes blurIn {
++    from { opacity: 0; transform: translateY(24px) scale(0.97); filter: blur(14px); }
++    to { opacity: 1; transform: none; filter: none; }
++}
++
++@keyframes pop {
++    from { opacity: 0; transform: scale(0.9); filter: blur(8px); }
++    to { opacity: 1; transform: none; filter: none; }
++}
++
++@keyframes itemIn {
++    from { opacity: 0; transform: translateX(-14px); filter: blur(6px); }
++    to { opacity: 1; transform: none; filter: none; }
++}
++
++@keyframes itemOut {
++    to { opacity: 0; transform: translateX(16px); filter: blur(6px); }
++}
++
++@keyframes shake {
++    0%, 100% { transform: translateX(0); }
++    20%, 60% { transform: translateX(-6px); }
++    40%, 80% { transform: translateX(6px); }
++}
++
++@keyframes shimmer {
++    from { background-position: 200% 0; }
++    to { background-position: -200% 0; }
++}
++
++/* Cards and top bar blur in when they appear (login, logout, page load) */
++.container,
++.topbar {
++    animation: blurIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
++    transition: transform 0.3s, filter 0.3s, opacity 0.3s;
++}
++
++.card-tracker { animation-delay: 0.08s; }
++.card-foods { animation-delay: 0.16s; }
++
++.container:hover {
++    transform: translateY(-3px);
++}
++
++/* Blur the other cards slightly while you work in one */
++@media (hover: hover) and (min-width: 961px) {
++    .app:has(.container:hover, .container:focus-within) .container:not(:hover):not(:focus-within) {
++        filter: blur(1.5px);
++        opacity: 0.8;
++    }
++}
++
++/* Button shine sweep */
++button.primary::after {
++    content: "";
++    position: absolute;
++    inset: 0;
++    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
++    transform: translateX(-120%);
++    transition: transform 0.6s;
++    pointer-events: none;
++}
++
++button.primary:hover::after {
++    transform: translateX(120%);
++}
++
++button.primary:hover {
++    box-shadow: 0 8px 22px -4px rgba(255, 149, 0, 0.6);
++}
++
++button.secondary:hover,
++button.tint:hover {
++    box-shadow: 0 6px 16px -6px rgba(190, 95, 0, 0.4);
++}
++
++ul button.add-btn:hover {
++    background: var(--tint);
++    color: var(--on-tint);
++}
++
++ul button.delete-btn:hover {
++    background: var(--bad);
++    color: #fff;
++}
++
++.tab:hover {
++    transform: none;
++    box-shadow: none;
++}
++
++.tab:active {
++    transform: scale(0.96);
++}
++
++/* BMI result pops in */
++#result > * {
++    animation: pop 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
++}
++
++#result p {
++    animation-delay: 0.08s;
++}
++
++/* Food rows */
++#foodList li.new {
++    animation: itemIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
++}
++
++#foodList li.leaving {
++    animation: itemOut 0.22s ease-in forwards;
++}
++
++#foodList li:not(.empty),
++#allFoods li {
++    transition: background-color 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
++}
++
++#foodList li:not(.empty):hover {
++    background-color: var(--fill);
++}
++
++#allFoods li:hover {
++    background-color: var(--fill);
++    transform: translateY(-2px);
++}
++
++/* Login messages */
++.auth-message.error {
++    animation: shake 0.4s;
++}
++
++.auth-message.success {
++    animation: pop 0.4s backwards;
++}
++
+ /* ---------- Fallbacks and accessibility ---------- */
+ 
+ @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+@@ -655,6 +802,13 @@ ul button.delete-btn {
+         animation: none;
+     }
+ 
++    *,
++    *::before,
++    *::after {
++        animation-duration: 0.01ms !important;
++        animation-iteration-count: 1 !important;
++    }
++
+     * {
+         transition-duration: 0.01ms !important;
+     }
