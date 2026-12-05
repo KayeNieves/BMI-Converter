@@ -243,3 +243,288 @@ function resetCalories() {
 
 showFoods();
 showFoodList();
+
+
+// ---------- Login and Create Account ----------
+// Accounts are stored in this browser only (localStorage). This is a front-end
+// prototype for later; a real login needs a backend server.
+
+let authMode = "login";
+let authBusy = false;
+
+function getUsers() {
+
+    try {
+        let saved = JSON.parse(localStorage.getItem("users"));
+
+        if (Array.isArray(saved)) {
+            return saved.filter(function (user) {
+                return user && typeof user.username === "string" && typeof user.salt === "string" && typeof user.hash === "string";
+            });
+        }
+    }
+    catch (error) {
+    }
+
+    return [];
+
+}
+
+function saveUsers(users) {
+
+    try {
+        localStorage.setItem("users", JSON.stringify(users));
+        return true;
+    }
+    catch (error) {
+        return false;
+    }
+
+}
+
+function findUser(users, username) {
+
+    for (let i = 0; i < users.length; i++) {
+        if (users[i].username.toLowerCase() === username.toLowerCase()) {
+            return users[i];
+        }
+    }
+
+    return null;
+
+}
+
+function bytesToHex(bytes) {
+
+    let hex = "";
+
+    for (let i = 0; i < bytes.length; i++) {
+        hex += bytes[i].toString(16).padStart(2, "0");
+    }
+
+    return hex;
+
+}
+
+function hexToBytes(hex) {
+
+    let bytes = new Uint8Array(hex.length / 2);
+
+    for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+    }
+
+    return bytes;
+
+}
+
+function makeSalt() {
+
+    return bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+
+}
+
+async function hashPassword(password, saltHex) {
+
+    let key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+
+    let bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", salt: hexToBytes(saltHex), iterations: 100000, hash: "SHA-256" },
+        key,
+        256
+    );
+
+    return bytesToHex(new Uint8Array(bits));
+
+}
+
+function setAuthMessage(text, type) {
+
+    let message = document.getElementById("authMessage");
+    message.textContent = text;
+    message.className = "auth-message " + type;
+
+}
+
+function showAuth(mode) {
+
+    authMode = mode;
+    let isSignup = mode === "signup";
+
+    document.getElementById("loginTab").className = isSignup ? "tab" : "tab active";
+    document.getElementById("signupTab").className = isSignup ? "tab active" : "tab";
+    document.getElementById("confirmBox").hidden = !isSignup;
+    document.getElementById("authSubmit").textContent = isSignup ? "Create Account" : "Log In";
+    document.getElementById("authPassword").autocomplete = isSignup ? "new-password" : "current-password";
+    document.getElementById("authPassword").value = "";
+    document.getElementById("authConfirm").value = "";
+
+    setAuthMessage("", "");
+
+}
+
+function showLoggedIn(name) {
+
+    document.getElementById("authCard").hidden = true;
+    document.getElementById("app").hidden = false;
+    document.getElementById("topBar").hidden = false;
+    document.getElementById("userLabel").textContent = "Logged in as " + name;
+
+}
+
+function showLoggedOut() {
+
+    document.getElementById("app").hidden = true;
+    document.getElementById("topBar").hidden = true;
+    document.getElementById("authCard").hidden = false;
+    document.getElementById("userLabel").textContent = "";
+
+    showAuth("login");
+
+}
+
+async function createAccount(username, password, confirmPassword) {
+
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+        setAuthMessage("Username must be 3 to 20 letters, numbers, or underscores.", "error");
+        return;
+    }
+
+    if (password.length < 8 || password.length > 128) {
+        setAuthMessage("Password must be 8 to 128 characters.", "error");
+        return;
+    }
+
+    if (password !== confirmPassword) {
+        setAuthMessage("Passwords do not match.", "error");
+        return;
+    }
+
+    let users = getUsers();
+
+    if (findUser(users, username) !== null) {
+        setAuthMessage("That username is already taken.", "error");
+        return;
+    }
+
+    let salt = makeSalt();
+    let hash = await hashPassword(password, salt);
+
+    users.push({ username: username, salt: salt, hash: hash, created: new Date().toISOString() });
+
+    if (!saveUsers(users)) {
+        setAuthMessage("Could not save your account in this browser.", "error");
+        return;
+    }
+
+    showAuth("login");
+    document.getElementById("authUsername").value = username;
+    setAuthMessage("Account created! Log in to continue.", "success");
+
+}
+
+async function loginUser(username, password) {
+
+    if (username === "" || password === "") {
+        setAuthMessage("Please enter your username and password.", "error");
+        return;
+    }
+
+    let user = findUser(getUsers(), username);
+    let hash = user === null ? "" : await hashPassword(password, user.salt);
+
+    if (user === null || hash !== user.hash) {
+        setAuthMessage("Incorrect username or password.", "error");
+        return;
+    }
+
+    try {
+        sessionStorage.setItem("currentUser", user.username);
+    }
+    catch (error) {
+    }
+
+    document.getElementById("authUsername").value = "";
+    document.getElementById("authPassword").value = "";
+    setAuthMessage("", "");
+    showLoggedIn(user.username);
+
+}
+
+async function submitAuth() {
+
+    if (authBusy) return;
+
+    if (typeof crypto === "undefined" || !crypto.subtle) {
+        setAuthMessage("Secure sign-in is not available in this browser. Open the page over https or localhost.", "error");
+        return;
+    }
+
+    let username = document.getElementById("authUsername").value.trim();
+    let password = document.getElementById("authPassword").value;
+    let confirmPassword = document.getElementById("authConfirm").value;
+
+    authBusy = true;
+
+    try {
+        if (authMode === "signup") {
+            await createAccount(username, password, confirmPassword);
+        }
+        else {
+            await loginUser(username, password);
+        }
+    }
+    finally {
+        authBusy = false;
+    }
+
+}
+
+function logout() {
+
+    try {
+        sessionStorage.removeItem("currentUser");
+    }
+    catch (error) {
+    }
+
+    resetCalories();
+    resetBMI();
+
+    document.getElementById("authUsername").value = "";
+    showLoggedOut();
+
+}
+
+function initAuth() {
+
+    let name = null;
+
+    try {
+        name = sessionStorage.getItem("currentUser");
+    }
+    catch (error) {
+    }
+
+    let user = name === null ? null : findUser(getUsers(), name);
+
+    if (user !== null) {
+        showLoggedIn(user.username);
+    }
+    else {
+        showLoggedOut();
+    }
+
+    let fields = ["authUsername", "authPassword", "authConfirm"];
+
+    for (let i = 0; i < fields.length; i++) {
+        document.getElementById(fields[i]).addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                submitAuth();
+            }
+        });
+    }
+
+}
+
+initAuth();
