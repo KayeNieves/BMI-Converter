@@ -6,6 +6,39 @@
 </head>
 <body>
 
+    <div class="topbar" id="topBar" hidden>
+        <span id="userLabel"></span>
+        <button id="logoutBtn" onclick="logout()">Log Out</button>
+    </div>
+
+    <div class="container card-auth" id="authCard">
+
+        <h2>Welcome</h2>
+
+        <div class="tabs">
+            <button id="loginTab" class="tab active" onclick="showAuth('login')">Log In</button>
+            <button id="signupTab" class="tab" onclick="showAuth('signup')">Create Account</button>
+        </div>
+
+        <label>Username</label>
+        <input type="text" id="authUsername" autocomplete="username">
+
+        <label>Password</label>
+        <input type="password" id="authPassword" autocomplete="current-password">
+
+        <div id="confirmBox" hidden>
+            <label>Confirm Password</label>
+            <input type="password" id="authConfirm" autocomplete="new-password">
+        </div>
+
+        <button id="authSubmit" onclick="submitAuth()">Log In</button>
+
+        <div id="authMessage" class="auth-message"></div>
+
+    </div>
+
+    <div class="app" id="app" hidden>
+
     <div class="container card-bmi">
 
         <h2>BMI Calculator</h2>
@@ -62,6 +95,8 @@
         <p class="hint">Pick a food to add it to today's list. Calories are estimates per serving.</p>
 
         <ul id="allFoods"></ul>
+
+    </div>
 
     </div>
 
