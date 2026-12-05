@@ -1,18 +1,173 @@
+/* Warm palette: orange, yellow and white */
+
+:root {
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light dark;
+
+    --text: #2B1A0A;
+    --text-2: rgba(80, 48, 16, 0.78);
+    --glass: rgba(255, 252, 244, 0.58);
+    --glass-solid: rgba(255, 252, 245, 0.95);
+    --glass-border: rgba(255, 255, 255, 0.78);
+    --glass-shadow: 0 10px 40px rgba(190, 95, 0, 0.2);
+    --glass-highlight: rgba(255, 255, 255, 0.7);
+    --field: rgba(255, 255, 255, 0.68);
+    --field-border: rgba(130, 75, 10, 0.16);
+    --separator: rgba(130, 75, 10, 0.18);
+    --fill: rgba(210, 130, 30, 0.18);
+    --thumb: rgba(255, 255, 255, 0.98);
+
+    --tint: #FF9500;
+    --on-tint: #2B1700;
+    --tint-text: #8F4300;
+    --tint-soft: rgba(255, 149, 0, 0.2);
+
+    --good: #FFC21A;
+    --warn: #FF9500;
+    --bad: #E8452C;
+    --bad-soft: rgba(232, 69, 44, 0.14);
+    --success-text: #7A5200;
+    --error-text: #BC2E0D;
+
+    --bg-1: #FFF8E6;
+    --bg-2: #FFE29A;
+    --bg-3: #FFB36B;
+
+    --control-h: 40px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text: #FFF4E5;
+        --text-2: rgba(255, 236, 212, 0.72);
+        --glass: rgba(52, 30, 12, 0.58);
+        --glass-solid: rgba(52, 32, 16, 0.96);
+        --glass-border: rgba(255, 220, 170, 0.18);
+        --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        --glass-highlight: rgba(255, 230, 190, 0.14);
+        --field: rgba(255, 200, 130, 0.12);
+        --field-border: rgba(255, 220, 170, 0.12);
+        --separator: rgba(255, 210, 150, 0.2);
+        --fill: rgba(255, 190, 110, 0.22);
+        --thumb: rgba(130, 85, 40, 0.95);
+
+        --tint: #FF9F0A;
+        --on-tint: #1A0E00;
+        --tint-text: #FFB85C;
+        --tint-soft: rgba(255, 159, 10, 0.26);
+
+        --good: #FFD60A;
+        --warn: #FF9F0A;
+        --bad: #FF5E3A;
+        --bad-soft: rgba(255, 94, 58, 0.24);
+        --success-text: #FFD66B;
+        --error-text: #FF8A6B;
+
+        --bg-1: #2A1405;
+        --bg-2: #4A2308;
+        --bg-3: #6B3410;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
 [hidden] {
     display: none !important;
 }
 
 body {
-    font-family: Arial, sans-serif;
-    background-color: #f2f2f2;
+    margin: 0;
+    padding: 12px 20px 20px 20px;
+    height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    height: 100vh;
-    margin: 0;
-    padding: 12px 20px 20px 20px;
-    box-sizing: border-box;
+    gap: 10px;
+    font-family: var(--font);
+    color: var(--text);
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2) 50%, var(--bg-3));
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Background blobs (what the glass blurs) ---------- */
+
+.bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.75;
+    animation: drift 24s ease-in-out infinite alternate;
+}
+
+.blob-1 {
+    width: 46vmax;
+    height: 46vmax;
+    top: -12vmax;
+    left: -10vmax;
+    background: #FFD34D;
+}
+
+.blob-2 {
+    width: 40vmax;
+    height: 40vmax;
+    right: -8vmax;
+    bottom: -14vmax;
+    background: #FF8F3D;
+    animation-delay: -8s;
+}
+
+.blob-3 {
+    width: 30vmax;
+    height: 30vmax;
+    top: 32%;
+    left: 42%;
+    background: #FFF0C2;
+    opacity: 0.6;
+    animation-delay: -14s;
+}
+
+@keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(6vmax, -4vmax) scale(1.12); }
+}
+
+@media (prefers-color-scheme: dark) {
+    .blob { opacity: 0.55; }
+    .blob-1 { background: #D9820F; }
+    .blob-2 { background: #E5541B; }
+    .blob-3 { background: #F2B134; opacity: 0.4; }
+}
+
+/* ---------- Frosted glass surfaces ---------- */
+
+.container,
+.topbar {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.container {
+    padding: 22px;
+    border-radius: 28px;
+    text-align: left;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(120, 120, 128, 0.4) transparent;
 }
 
 .app {
@@ -23,23 +178,8 @@ body {
     width: 100%;
 }
 
-.container {
-    background-color: white;
-    padding: 24px;
-    border-radius: 10px;
-    text-align: center;
-    box-shadow: 0 0 10px lightgray;
-    box-sizing: border-box;
-    max-height: calc(100vh - 90px);
-    overflow-y: auto;
-}
-
-.container h2 {
-    margin: 0 0 12px 0;
-}
-
 .card-bmi {
-    flex: 0 0 280px;
+    flex: 0 0 290px;
 }
 
 .card-tracker {
@@ -51,64 +191,309 @@ body {
 
 .card-foods {
     flex: 1.4 1 440px;
-    max-width: 620px;
+    max-width: 640px;
 }
+
+.card-auth {
+    width: 100%;
+    max-width: 360px;
+    margin: auto 0;
+}
+
+/* ---------- Text ---------- */
+
+.container h2 {
+    margin: 0 0 14px 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.container h3 {
+    margin: 16px 4px 6px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text-2);
+}
+
+label {
+    display: block;
+    margin: 12px 4px 4px 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+.hint {
+    margin: 0 4px 4px 4px;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+/* ---------- Inputs ---------- */
 
 input {
-    width: 90%;
-    padding: 10px;
-    margin: 10px 0;
+    width: 100%;
+    height: var(--control-h);
+    padding: 0 14px;
+    border: 1px solid var(--field-border);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
+
+input::placeholder {
+    color: var(--text-2);
+    opacity: 0.75;
+}
+
+input:focus {
+    border-color: var(--tint);
+    box-shadow: 0 0 0 4px var(--tint-soft);
+}
+
+input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* ---------- Buttons ---------- */
 
 button {
-    padding: 10px 20px;
-    margin: 5px;
+    height: var(--control-h);
+    padding: 0 18px;
     border: none;
-    border-radius: 5px;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
     cursor: pointer;
+    transition: transform 0.15s, filter 0.2s, background-color 0.2s;
+    -webkit-tap-highlight-color: transparent;
 }
 
-button:first-of-type {
-    background-color: #4CAF50;
-    color: white;
+button:active {
+    transform: scale(0.97);
 }
 
-button:last-of-type {
-    background-color: #ddd;
+button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--tint-soft), 0 0 0 1px var(--tint);
 }
 
-#result {
-    margin-top: 20px;
+button.primary {
+    background: var(--tint);
+    color: var(--on-tint);
 }
+
+button.primary:hover {
+    filter: brightness(1.08);
+}
+
+button.secondary {
+    background: var(--fill);
+    color: var(--text);
+}
+
+button.secondary:hover {
+    filter: brightness(0.96);
+}
+
+button.tint {
+    background: var(--tint-soft);
+    color: var(--tint-text);
+}
+
+.button-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.button-row button {
+    flex: 1;
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+    align-self: flex-end;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 4px 4px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+}
+
+#logoutBtn {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+/* ---------- Login: segmented control ---------- */
+
+.tabs {
+    position: relative;
+    display: flex;
+    margin-bottom: 8px;
+    padding: 2px;
+    border-radius: 10px;
+    background: var(--fill);
+}
+
+.tabs::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc(50% - 2px);
+    border-radius: 8px;
+    background: var(--thumb);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+.tabs.signup::before {
+    transform: translateX(100%);
+}
+
+.tab {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.tab.active {
+    font-weight: 600;
+}
+
+#authSubmit {
+    width: 100%;
+    margin-top: 16px;
+}
+
+.auth-message {
+    min-height: 18px;
+    margin-top: 10px;
+    font-size: 14px;
+    text-align: center;
+}
+
+.auth-message.error {
+    color: var(--error-text);
+}
+
+.auth-message.success {
+    color: var(--success-text);
+}
+
+/* ---------- BMI result ---------- */
+
+#result:not(:empty) {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
+    text-align: center;
+}
+
+#result h3 {
+    margin: 0 0 4px 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: var(--text);
+}
+
+#result p {
+    margin: 0;
+    color: var(--text-2);
+}
+
+/* ---------- Calorie tracker ---------- */
 
 .goal-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    text-align: left;
 }
 
 .goal-row label {
     flex: none;
+    margin: 0 0 0 4px;
 }
 
 .goal-row input {
     flex: 1;
-    width: auto;
     min-width: 0;
-    box-sizing: border-box;
-    margin: 0;
+    text-align: right;
+}
+
+.bar {
+    height: 10px;
+    margin: 14px 0 6px 0;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+}
+
+.bar-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--good);
+    transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s;
+}
+
+.bar-fill.warning {
+    background: var(--warn);
+}
+
+.bar-fill.over {
+    background: var(--bad);
+}
+
+#barLabel {
+    margin-bottom: 4px;
+    font-size: 13px;
+    text-align: right;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
 }
 
 .add-row {
     display: flex;
     gap: 8px;
+    margin-top: 8px;
 }
 
 .add-row input {
-    width: auto;
     min-width: 0;
-    box-sizing: border-box;
 }
 
 #foodName {
@@ -119,58 +504,84 @@ button:last-of-type {
     flex: 1;
 }
 
-.button-row {
-    display: flex;
-    justify-content: center;
-}
-
 #calorieMessage {
     min-height: 18px;
-    font-size: 14px;
-}
-
-.container h3 {
-    margin: 8px 0 4px 0;
-    font-size: 16px;
-    text-align: left;
+    margin: 8px 4px 0 4px;
+    font-size: 13px;
+    color: var(--error-text);
 }
 
 #foodList {
     flex: 1 1 auto;
-    min-height: 60px;
-    overflow-y: auto;
-    list-style: none;
-    padding: 0;
+    min-height: 56px;
     margin: 0;
-    text-align: left;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
+    scrollbar-width: thin;
 }
 
 #foodList li {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 6px 0;
-    border-bottom: 1px solid #ddd;
-    font-size: 14px;
+    padding: 9px 12px;
+    font-size: 15px;
+}
+
+#foodList li + li {
+    background-image: linear-gradient(var(--separator), var(--separator));
+    background-size: calc(100% - 12px) 1px;
+    background-position: right top;
+    background-repeat: no-repeat;
+}
+
+#foodList li.empty {
+    justify-content: center;
+    color: var(--text-2);
 }
 
 #calorieSummary {
-    margin-top: 10px;
+    margin-top: 12px;
+    padding: 2px 12px;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
     font-size: 14px;
 }
 
 #calorieSummary p {
-    margin: 4px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 0;
 }
+
+#calorieSummary p + p {
+    border-top: 1px solid var(--separator);
+}
+
+#calorieSummary b {
+    font-variant-numeric: tabular-nums;
+}
+
+#calorieSummary .over b {
+    color: var(--error-text);
+}
+
+/* ---------- Food list ---------- */
 
 #allFoods {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px 10px;
-    list-style: none;
+    gap: 8px;
+    margin: 12px 0 0 0;
     padding: 0;
-    margin: 10px 0 0 0;
-    text-align: left;
+    list-style: none;
 }
 
 #allFoods li {
@@ -178,9 +589,10 @@ button:last-of-type {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 6px 8px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
 }
 
 .food-info {
@@ -190,137 +602,65 @@ button:last-of-type {
 }
 
 .food-info strong {
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .food-info span {
     font-size: 12px;
-    color: #666;
+    color: var(--text-2);
 }
 
-ul button.delete-btn,
-ul button.add-btn {
-    margin: 0 0 0 10px;
-    padding: 4px 10px;
+ul button.add-btn,
+ul button.delete-btn {
     flex-shrink: 0;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+ul button.add-btn {
+    margin-left: 10px;
+    background: var(--tint-soft);
+    color: var(--tint-text);
 }
 
 ul button.delete-btn {
-    background-color: #ddd;
-    color: black;
+    margin-left: 10px;
+    background: var(--bad-soft);
+    color: var(--error-text);
 }
 
-ul button.add-btn {
-    background-color: #4CAF50;
-    color: white;
+/* ---------- Fallbacks and accessibility ---------- */
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .container,
+    .topbar {
+        background: var(--glass-solid);
+    }
 }
 
-.empty {
-    color: #888;
+@media (prefers-reduced-transparency: reduce) {
+    .container,
+    .topbar {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: var(--glass-solid);
+    }
 }
 
-.bar {
-    width: 100%;
-    height: 20px;
-    margin: 12px 0 5px 0;
-    background-color: #ddd;
-    border-radius: 10px;
-    overflow: hidden;
+@media (prefers-reduced-motion: reduce) {
+    .blob {
+        animation: none;
+    }
+
+    * {
+        transition-duration: 0.01ms !important;
+    }
 }
 
-.bar-fill {
-    height: 100%;
-    width: 0%;
-    background-color: #4CAF50;
-    transition: width 0.3s;
-}
-
-.bar-fill.warning {
-    background-color: #FF9800;
-}
-
-.bar-fill.over {
-    background-color: #E53935;
-}
-
-#barLabel {
-    margin-bottom: 4px;
-    font-size: 14px;
-}
-
-.hint {
-    margin: 0 0 4px 0;
-    font-size: 13px;
-    color: #666;
-}
-
-.topbar {
-    align-self: stretch;
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 12px;
-    min-height: 32px;
-    font-size: 14px;
-}
-
-#logoutBtn {
-    margin: 0;
-    padding: 6px 14px;
-}
-
-.card-auth {
-    width: 100%;
-    max-width: 360px;
-    margin: auto 0;
-}
-
-.tabs {
-    display: flex;
-    margin-bottom: 12px;
-}
-
-.container .tab {
-    flex: 1;
-    margin: 0;
-    border-radius: 0;
-    background-color: #eee;
-    color: #333;
-}
-
-.container .tab:first-child {
-    border-radius: 5px 0 0 5px;
-}
-
-.container .tab:last-child {
-    border-radius: 0 5px 5px 0;
-}
-
-.container .tab.active {
-    background-color: #4CAF50;
-    color: white;
-}
-
-.container #authSubmit {
-    width: 90%;
-    margin: 12px 0 0 0;
-    background-color: #4CAF50;
-    color: white;
-}
-
-.auth-message {
-    min-height: 18px;
-    margin-top: 10px;
-    font-size: 14px;
-}
-
-.auth-message.error {
-    color: #C62828;
-}
-
-.auth-message.success {
-    color: #2E7D32;
-}
+/* ---------- Small screens: stack the cards ---------- */
 
 @media (max-width: 960px) {
 
