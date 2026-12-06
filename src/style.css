@@ -172,6 +172,7 @@ body {
 
 .app {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     align-items: flex-start;
     gap: 20px;
@@ -192,6 +193,11 @@ body {
 .card-foods {
     flex: 1.4 1 440px;
     max-width: 640px;
+}
+
+.card-prep {
+    flex: 1 1 340px;
+    max-width: 420px;
 }
 
 .card-auth {
@@ -553,7 +559,8 @@ button.tint {
     color: var(--text-2);
 }
 
-#calorieSummary {
+#calorieSummary,
+#planSummary {
     margin-top: 12px;
     padding: 2px 12px;
     border: 1px solid var(--field-border);
@@ -562,7 +569,8 @@ button.tint {
     font-size: 14px;
 }
 
-#calorieSummary p {
+#calorieSummary p,
+#planSummary p {
     display: flex;
     justify-content: space-between;
     gap: 10px;
@@ -570,11 +578,13 @@ button.tint {
     padding: 8px 0;
 }
 
-#calorieSummary p + p {
+#calorieSummary p + p,
+#planSummary p + p {
     border-top: 1px solid var(--separator);
 }
 
-#calorieSummary b {
+#calorieSummary b,
+#planSummary b {
     font-variant-numeric: tabular-nums;
 }
 
@@ -586,7 +596,7 @@ button.tint {
 
 #allFoods {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 8px;
     margin: 12px 0 0 0;
     padding: 0;
@@ -621,6 +631,7 @@ button.tint {
 }
 
 ul button.add-btn,
+ul button.plan-btn,
 ul button.delete-btn {
     flex-shrink: 0;
     height: 28px;
@@ -639,6 +650,333 @@ ul button.delete-btn {
     margin-left: 10px;
     background: var(--bad-soft);
     color: var(--error-text);
+}
+
+/* ---------- Selects, gauge and small controls ---------- */
+
+select {
+    width: 100%;
+    height: var(--control-h);
+    padding: 0 12px;
+    border: 1px solid var(--field-border);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+select:focus {
+    border-color: var(--tint);
+    box-shadow: 0 0 0 4px var(--tint-soft);
+}
+
+.two-col {
+    display: flex;
+    gap: 10px;
+}
+
+.two-col > div {
+    flex: 1;
+    min-width: 0;
+}
+
+button.wide {
+    width: 100%;
+    margin-top: 10px;
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+button:disabled:hover,
+button.primary:disabled:hover,
+button.secondary:disabled:hover {
+    transform: none;
+    box-shadow: none;
+    filter: none;
+}
+
+button.primary:disabled:hover::after {
+    transform: translateX(-120%);
+}
+
+.goal-note {
+    margin: 10px 4px 0 4px;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+.goal-note:empty {
+    display: none;
+}
+
+.goal-note b {
+    color: var(--text);
+}
+
+.goal-note.error {
+    color: var(--error-text);
+}
+
+.gauge {
+    margin-top: 12px;
+}
+
+.gauge-bar {
+    position: relative;
+    display: flex;
+    height: 10px;
+}
+
+.w-under { width: 28.33%; }
+.w-normal { width: 21.67%; }
+.w-over { width: 16.67%; }
+.w-obese { width: 33.33%; }
+
+.seg-under { background: #FFC21A; border-radius: 999px 0 0 999px; }
+.seg-normal { background: #7BC96F; }
+.seg-over { background: #FF9500; }
+.seg-obese { background: #E8452C; border-radius: 0 999px 999px 0; }
+
+.gauge-marker {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    border: 3px solid var(--text);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    transform: translate(-50%, -50%);
+    transition: left 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.gauge-labels {
+    display: flex;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-2);
+}
+
+.gauge-labels span {
+    overflow: hidden;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* ---------- Food list tools ---------- */
+
+.food-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    margin-top: 6px;
+}
+
+.food-tools .tool {
+    flex: 1 1 90px;
+    min-width: 0;
+}
+
+.food-tools .tool-search {
+    flex: 2 1 160px;
+}
+
+.food-message {
+    min-height: 18px;
+    margin: 8px 4px 0 4px;
+    font-size: 13px;
+    color: var(--success-text);
+}
+
+.food-message.error {
+    color: var(--error-text);
+}
+
+.food-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+ul .food-actions button.add-btn,
+ul .food-actions button.plan-btn {
+    margin-left: 0;
+}
+
+ul button.plan-btn {
+    background: var(--fill);
+    color: var(--text);
+}
+
+ul button.plan-btn:hover {
+    background: var(--tint-soft);
+    color: var(--tint-text);
+}
+
+#allFoods li.empty {
+    grid-column: 1 / -1;
+    justify-content: center;
+    border-style: dashed;
+    color: var(--text-2);
+}
+
+/* ---------- Meal groups (Today's Food and Meal Prep) ---------- */
+
+#foodList li.meal-head,
+#planList li.meal-head {
+    padding: 6px 12px;
+    background-color: var(--fill);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+/* ---------- Meal prep ---------- */
+
+.day-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+button.day-tab {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0;
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 12px;
+}
+
+button.day-tab.active {
+    background: var(--tint);
+    color: var(--on-tint);
+}
+
+button.day-tab.today::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    transform: translateX(-50%);
+}
+
+#planList {
+    min-height: 56px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
+}
+
+#planList li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    font-size: 15px;
+}
+
+#planList li + li {
+    background-image: linear-gradient(var(--separator), var(--separator));
+    background-size: calc(100% - 12px) 1px;
+    background-position: right top;
+    background-repeat: no-repeat;
+}
+
+#planList li.empty {
+    justify-content: center;
+    color: var(--text-2);
+    font-size: 14px;
+    text-align: center;
+}
+
+.plan-row .food-info {
+    flex: 1;
+}
+
+.plan-row.done .food-info strong {
+    opacity: 0.55;
+    text-decoration: line-through;
+}
+
+.plan-kcal {
+    flex-shrink: 0;
+    color: var(--text-2);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+button.check-btn {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 2px solid var(--tint);
+    border-radius: 8px;
+    background: transparent;
+}
+
+button.check-btn::after {
+    content: "";
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    width: 6px;
+    height: 11px;
+    border: solid var(--on-tint);
+    border-width: 0 2.5px 2.5px 0;
+    transform: translate(-50%, -50%) rotate(45deg) scale(0);
+    transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+button.check-btn[aria-checked="true"] {
+    background: var(--tint);
+}
+
+button.check-btn[aria-checked="true"]::after {
+    transform: translate(-50%, -50%) rotate(45deg) scale(1);
+}
+
+button.check-btn:hover:not(:disabled) {
+    transform: scale(1.12);
+}
+
+button.remove-btn {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--bad-soft);
+    color: var(--error-text);
+    font-size: 16px;
+    line-height: 1;
+}
+
+button.remove-btn:hover {
+    background: var(--bad);
+    color: #fff;
 }
 
 /* ---------- Animations and blur effects ---------- */
@@ -748,20 +1086,24 @@ ul button.delete-btn:hover {
 }
 
 /* Food rows */
-#foodList li.new {
+#foodList li.new,
+#planList li.new {
     animation: itemIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
-#foodList li.leaving {
+#foodList li.leaving,
+#planList li.leaving {
     animation: itemOut 0.22s ease-in forwards;
 }
 
 #foodList li:not(.empty),
+#planList li:not(.empty),
 #allFoods li {
     transition: background-color 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-#foodList li:not(.empty):hover {
+#foodList li:not(.empty):not(.meal-head):hover,
+#planList li:not(.empty):not(.meal-head):hover {
     background-color: var(--fill);
 }
 
