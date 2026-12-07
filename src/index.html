@@ -2,13 +2,18 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#FFE29A" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#2A1405" media="(prefers-color-scheme: dark)">
-    <title>BMI Calculator</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="BMI Tracker">
+    <title>BMI Tracker</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC21A"/><stop offset="1" stop-color="#FF8A00"/></linearGradient></defs></svg>
 
     <div class="bg" aria-hidden="true">
         <span class="blob blob-1"></span>
@@ -16,224 +21,425 @@
         <span class="blob blob-3"></span>
     </div>
 
-    <div class="topbar" id="topBar" hidden>
-        <span id="userLabel"></span>
-        <button id="logoutBtn" class="tint" onclick="logout()">Log Out</button>
+    <!-- ===== Welcome / Log in ===== -->
+    <div class="auth" id="authCard">
+        <div class="auth-card card">
+
+            <div class="auth-logo">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M16 7c3 4 6 6.5 6 10a6 6 0 0 1-12 0c0-3.5 3-6 6-10z" fill="#fff"/></svg>
+            </div>
+            <h1>BMI Tracker</h1>
+            <p class="auth-sub">Track your BMI, calories, meals and water in one place.</p>
+
+            <div class="tabs" id="tabs">
+                <button id="loginTab" class="tab active" onclick="showAuth('login')">Log In</button>
+                <button id="signupTab" class="tab" onclick="showAuth('signup')">Create Account</button>
+            </div>
+
+            <label for="authUsername">Username</label>
+            <input type="text" id="authUsername" autocomplete="username" autofocus>
+
+            <label for="authPassword">Password</label>
+            <input type="password" id="authPassword" autocomplete="current-password">
+
+            <div id="confirmBox" hidden>
+                <label for="authConfirm">Confirm Password</label>
+                <input type="password" id="authConfirm" autocomplete="new-password">
+            </div>
+
+            <button id="authSubmit" class="primary wide" onclick="submitAuth()">Log In</button>
+
+            <div id="authMessage" class="auth-message"></div>
+
+        </div>
     </div>
 
-    <div class="container card-auth" id="authCard">
-
-        <h2>Welcome</h2>
-
-        <div class="tabs" id="tabs">
-            <button id="loginTab" class="tab active" onclick="showAuth('login')">Log In</button>
-            <button id="signupTab" class="tab" onclick="showAuth('signup')">Create Account</button>
-        </div>
-
-        <label>Username</label>
-        <input type="text" id="authUsername" autocomplete="username" autofocus>
-
-        <label>Password</label>
-        <input type="password" id="authPassword" autocomplete="current-password">
-
-        <div id="confirmBox" hidden>
-            <label>Confirm Password</label>
-            <input type="password" id="authConfirm" autocomplete="new-password">
-        </div>
-
-        <button id="authSubmit" class="primary" onclick="submitAuth()">Log In</button>
-
-        <div id="authMessage" class="auth-message"></div>
-
-    </div>
-
+    <!-- ===== App ===== -->
     <div class="app" id="app" hidden>
 
-    <div class="container card-bmi">
-
-        <h2>BMI Calculator</h2>
-
-        <label>Weight (kg)</label>
-        <input type="number" id="weight" placeholder="Enter your weight">
-
-        <label>Height (cm)</label>
-        <input type="number" id="height" placeholder="Enter your height">
-
-        <div class="two-col">
-            <div>
-                <label>Age</label>
-                <input type="number" id="age" placeholder="Years" oninput="saveData()">
+        <header class="appbar">
+            <div class="brand">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M16 7c3 4 6 6.5 6 10a6 6 0 0 1-12 0c0-3.5 3-6 6-10z" fill="#fff"/></svg>
+                <span>BMI Tracker</span>
             </div>
-            <div>
-                <label>Sex</label>
-                <select id="sex" onchange="saveData()">
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                </select>
-            </div>
-        </div>
+            <button class="avatar" id="avatarBtn" onclick="showScreen('profile')" aria-label="Open profile"><span id="avatarLetter"></span></button>
+        </header>
 
-        <label>Activity</label>
-        <select id="activity" onchange="saveData()">
-            <option value="1.2">Sedentary</option>
-            <option value="1.375" selected>Light (1-3 days/wk)</option>
-            <option value="1.55">Moderate (3-5 days/wk)</option>
-            <option value="1.725">Very active (6-7 days/wk)</option>
-        </select>
+        <nav class="tabbar" aria-label="Main">
+            <button class="nav active" id="tab-today" onclick="showScreen('today')" aria-current="page">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2v-9z"/></svg>
+                <span>Today</span>
+            </button>
+            <button class="nav" id="tab-plan" onclick="showScreen('plan')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                <span>Plan</span>
+            </button>
+            <button class="nav" id="tab-foods" onclick="showScreen('foods')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v7a3 3 0 0 0 6 0V3M9 3v18M17 3c-2.2 1.6-3 4-3 7h3v11"/></svg>
+                <span>Foods</span>
+            </button>
+            <button class="nav" id="tab-profile" onclick="showScreen('profile')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+                <span>Profile</span>
+            </button>
+        </nav>
 
-        <div class="button-row">
-            <button class="primary" onclick="calculateBMI()">Calculate</button>
-            <button class="secondary" onclick="resetBMI()">Reset</button>
-        </div>
+        <main class="screens">
 
-        <div id="result"></div>
+            <!-- ---------- TODAY ---------- -->
+            <section class="screen" id="screen-today">
 
-        <button class="secondary wide" onclick="suggestGoal()">Suggest Daily Goal</button>
-        <div id="goalNote" class="goal-note"></div>
-
-    </div>
-
-    <div class="container card-tracker">
-
-        <h2>Calorie Tracker</h2>
-
-        <div class="goal-row">
-            <label>Daily Goal (kcal)</label>
-            <input type="number" id="goal" value="2000" oninput="updateSummary()">
-        </div>
-
-        <div class="bar">
-            <div id="barFill" class="bar-fill"></div>
-        </div>
-        <div id="barLabel"></div>
-
-        <div class="add-row">
-            <input type="text" id="foodName" placeholder="Food">
-            <input type="number" id="foodCalories" placeholder="kcal">
-        </div>
-
-        <div class="add-row">
-            <select id="mealSelect" aria-label="Meal">
-            <option value="breakfast">Breakfast</option>
-            <option value="lunch">Lunch</option>
-            <option value="dinner">Dinner</option>
-            <option value="snacks">Snacks</option>
-            </select>
-        </div>
-
-        <div class="button-row">
-            <button class="primary" onclick="addFood()">Add</button>
-            <button class="secondary" onclick="resetCalories()">Reset</button>
-        </div>
-
-        <div id="calorieMessage"></div>
-
-        <h3>Today's Food</h3>
-        <ul id="foodList"></ul>
-
-        <div id="calorieSummary"></div>
-
-    </div>
-
-    <div class="container card-foods" id="foodCard">
-
-        <h2>Food List</h2>
-        <p class="hint">Add a food to today's list. Calories are estimates per serving.</p>
-
-        <div class="food-tools">
-            <div class="tool tool-search">
-                <label>Search</label>
-                <input type="text" id="foodSearch" placeholder="Search foods" autocomplete="off" oninput="showFoodList()">
-            </div>
-            <div class="tool tool-servings">
-                <label>Servings</label>
-                <input type="number" id="servings" value="1" min="0.5" max="20" step="0.5">
-            </div>
-            <div class="tool tool-meal">
-                <label>Meal</label>
-                <select id="foodMeal">
-            <option value="breakfast">Breakfast</option>
-            <option value="lunch">Lunch</option>
-            <option value="dinner">Dinner</option>
-            <option value="snacks">Snacks</option>
-                </select>
-            </div>
-        </div>
-
-        <div id="foodMessage" class="food-message"></div>
-
-        <ul id="allFoods"></ul>
-
-    </div>
-
-    <div class="container card-prep">
-
-        <h2>Meal Prep</h2>
-
-        <div class="day-tabs" id="dayTabs"></div>
-
-        <div class="prep-toolbar">
-            <button id="addPanelBtn" class="primary" onclick="togglePanel('add')" aria-expanded="false">+ Add Food</button>
-            <button id="copyPanelBtn" class="secondary" onclick="togglePanel('copy')" aria-expanded="false">Copy Day</button>
-        </div>
-
-        <div id="addPanel" class="panel" hidden>
-            <p class="panel-title" id="addPanelTitle"></p>
-
-            <div class="food-tools">
-                <div class="tool tool-search">
-                    <label>Search</label>
-                    <input type="text" id="planSearch" placeholder="Search foods" autocomplete="off" oninput="showPlanFoods()">
+                <div class="screen-head">
+                    <p class="eyebrow" id="todayDate"></p>
+                    <h1 id="greeting">Today</h1>
                 </div>
-                <div class="tool tool-servings">
-                    <label>Servings</label>
-                    <input type="number" id="planServings" value="1" min="0.5" max="20" step="0.5">
+
+                <div class="card reminder" id="waterReminder" role="status" hidden>
+                    <div class="reminder-text">
+                        <strong>Time for some water</strong>
+                        <span id="waterReminderText"></span>
+                    </div>
+                    <div class="reminder-actions">
+                        <button class="primary small" onclick="addWater(250)">+250 ml</button>
+                        <button class="secondary small" onclick="dismissReminder()">Later</button>
+                    </div>
                 </div>
-                <div class="tool tool-meal">
-                    <label>Meal</label>
-                    <select id="planMeal">
-                    <option value="breakfast">Breakfast</option>
-                    <option value="lunch">Lunch</option>
-                    <option value="dinner">Dinner</option>
-                    <option value="snacks">Snacks</option>
+
+                <div class="today-grid">
+
+                    <div class="col">
+
+                        <section class="card summary-card">
+                            <div class="ring-wrap">
+                                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                                    <circle class="ring-track" cx="60" cy="60" r="52"/>
+                                    <circle class="ring-progress" id="ringProgress" cx="60" cy="60" r="52"/>
+                                </svg>
+                                <div class="ring-center">
+                                    <strong id="ringValue">2000</strong>
+                                    <span id="ringLabel">kcal left</span>
+                                </div>
+                            </div>
+                            <div class="stats">
+                                <div><span>Eaten</span><strong id="statEaten">0</strong></div>
+                                <button class="stat-btn" onclick="editGoal()" title="Edit your daily goal"><span>Goal</span><strong id="statGoal">2000</strong></button>
+                                <div><span>Left</span><strong id="statLeft">2000</strong></div>
+                            </div>
+                        </section>
+
+                        <section class="card water-card" id="waterCard">
+                            <div class="card-head">
+                                <h2>Hydration</h2>
+                                <span class="pill" id="waterStatus"></span>
+                            </div>
+                            <div class="water-body">
+                                <svg class="drop" viewBox="0 0 100 120" aria-hidden="true">
+                                    <defs>
+                                        <clipPath id="dropClip"><path d="M50 6C50 6 14 48 14 76C14 98 30 114 50 114C70 114 86 98 86 76C86 48 50 6 50 6Z"/></clipPath>
+                                    </defs>
+                                    <path class="drop-bg" d="M50 6C50 6 14 48 14 76C14 98 30 114 50 114C70 114 86 98 86 76C86 48 50 6 50 6Z"/>
+                                    <g clip-path="url(#dropClip)">
+                                        <g id="waterFill">
+                                            <path class="wave" d="M0 6Q12.5 0 25 6T50 6T75 6T100 6T125 6T150 6T175 6T200 6V140H0Z"/>
+                                        </g>
+                                    </g>
+                                    <path class="drop-outline" d="M50 6C50 6 14 48 14 76C14 98 30 114 50 114C70 114 86 98 86 76C86 48 50 6 50 6Z"/>
+                                </svg>
+                                <div class="water-info">
+                                    <p class="water-amount"><strong id="waterMl">0</strong> / <span id="waterGoal">2000</span> ml</p>
+                                    <p class="water-sub" id="waterGlasses"></p>
+                                    <div class="water-actions">
+                                        <button class="primary small" onclick="addWater(250)">+250 ml</button>
+                                        <button class="secondary small" onclick="addWater(500)">+500 ml</button>
+                                        <button class="icon-btn" id="waterUndo" onclick="undoWater()" aria-label="Undo last drink" title="Undo last drink">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="note" id="waterNote"></p>
+                            <p class="tip" id="waterTip"></p>
+                        </section>
+
+                    </div>
+
+                    <div class="col">
+
+                        <section class="card">
+                            <div class="card-head">
+                                <h2>Today's Food</h2>
+                                <button class="tint small" onclick="openSheet()">+ Add</button>
+                            </div>
+                            <ul id="foodList"></ul>
+                            <div class="card-foot">
+                                <button class="link-btn" id="clearTodayBtn" onclick="clearToday()">Clear today</button>
+                            </div>
+                        </section>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- ---------- PLAN ---------- -->
+            <section class="screen" id="screen-plan" hidden>
+
+                <div class="screen-head">
+                    <p class="eyebrow">Weekly</p>
+                    <h1>Meal Prep</h1>
+                </div>
+
+                <section class="card">
+
+                    <div class="day-tabs" id="dayTabs"></div>
+
+                    <div class="prep-toolbar">
+                        <button id="addPanelBtn" class="primary" onclick="togglePanel('add')" aria-expanded="false">+ Add Food</button>
+                        <button id="copyPanelBtn" class="secondary" onclick="togglePanel('copy')" aria-expanded="false">Copy Day</button>
+                    </div>
+
+                    <div id="addPanel" class="panel" hidden>
+                        <p class="panel-title" id="addPanelTitle"></p>
+
+                        <div class="food-tools">
+                            <div class="tool tool-search">
+                                <label for="planSearch">Search</label>
+                                <input type="text" id="planSearch" placeholder="Search foods" autocomplete="off" oninput="showPlanFoods()">
+                            </div>
+                            <div class="tool tool-servings">
+                                <label for="planServings">Servings</label>
+                                <div class="stepper">
+                                    <button type="button" onclick="stepValue('planServings', -0.5)" aria-label="Fewer servings">-</button>
+                                    <input type="number" id="planServings" value="1" min="0.5" max="20" step="0.5">
+                                    <button type="button" onclick="stepValue('planServings', 0.5)" aria-label="More servings">+</button>
+                                </div>
+                            </div>
+                            <div class="tool tool-meal">
+                                <label for="planMeal">Meal</label>
+                                <select id="planMeal">
+                        <option value="breakfast">Breakfast</option>
+                        <option value="lunch">Lunch</option>
+                        <option value="dinner">Dinner</option>
+                        <option value="snacks">Snacks</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <ul id="planFoods"></ul>
+
+                        <div class="add-row">
+                            <input type="text" id="planName" placeholder="Custom food">
+                            <input type="number" id="planCalories" placeholder="kcal">
+                        </div>
+                        <button class="secondary wide" onclick="addCustomToPlan()">Add Custom Food</button>
+                    </div>
+
+                    <div id="copyPanel" class="panel" hidden>
+                        <p class="panel-title" id="copyPanelTitle"></p>
+                        <div class="chips" id="copyChips"></div>
+                        <div class="button-row">
+                            <button class="secondary" onclick="pickCopyDays('weekdays')">Mon-Fri</button>
+                            <button class="secondary" onclick="pickCopyDays('all')">All days</button>
+                        </div>
+                        <button class="primary wide" onclick="copyDay()">Copy</button>
+                    </div>
+
+                    <p class="hint" id="planHint"></p>
+
+                    <ul id="planList"></ul>
+
+                    <div id="planSummary"></div>
+
+                    <div class="button-row">
+                        <button id="logAllBtn" class="primary" onclick="logAllPlanned()">Log All</button>
+                        <button id="clearDayBtn" class="secondary" onclick="clearDay()">Clear Day</button>
+                    </div>
+
+                </section>
+
+            </section>
+
+            <!-- ---------- FOODS ---------- -->
+            <section class="screen" id="screen-foods" hidden>
+
+                <div class="screen-head">
+                    <p class="eyebrow">Browse</p>
+                    <h1>Foods</h1>
+                </div>
+
+                <section class="card tools-card">
+                    <label for="foodSearch" class="sr-only">Search foods</label>
+                    <div class="search">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                        <input type="text" id="foodSearch" placeholder="Search foods" autocomplete="off" oninput="showFoodList()">
+                    </div>
+                    <div class="food-tools">
+                        <div class="tool tool-servings">
+                            <label for="servings">Servings</label>
+                            <div class="stepper">
+                                <button type="button" onclick="stepValue('servings', -0.5)" aria-label="Fewer servings">-</button>
+                                <input type="number" id="servings" value="1" min="0.5" max="20" step="0.5">
+                                <button type="button" onclick="stepValue('servings', 0.5)" aria-label="More servings">+</button>
+                            </div>
+                        </div>
+                        <div class="tool tool-meal">
+                            <label for="foodMeal">Add to</label>
+                            <select id="foodMeal">
+                        <option value="breakfast">Breakfast</option>
+                        <option value="lunch">Lunch</option>
+                        <option value="dinner">Dinner</option>
+                        <option value="snacks">Snacks</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <ul id="allFoods"></ul>
+
+            </section>
+
+            <!-- ---------- PROFILE ---------- -->
+            <section class="screen" id="screen-profile" hidden>
+
+                <div class="screen-head">
+                    <p class="eyebrow">Account</p>
+                    <h1>Profile</h1>
+                </div>
+
+                <section class="card profile-card">
+                    <div class="avatar big"><span id="profileLetter"></span></div>
+                    <div class="profile-info">
+                        <strong id="userName"></strong>
+                        <span>Saved on this device</span>
+                    </div>
+                    <button class="secondary small" onclick="logout()">Log Out</button>
+                </section>
+
+                <div class="grid-2">
+
+                    <section class="card">
+
+                        <h2>BMI Calculator</h2>
+
+                        <label for="weight">Weight (kg)</label>
+                        <input type="number" id="weight" placeholder="Enter your weight" oninput="showWater()">
+
+                        <label for="height">Height (cm)</label>
+                        <input type="number" id="height" placeholder="Enter your height">
+
+                        <div class="two-col">
+                            <div>
+                                <label for="age">Age</label>
+                                <input type="number" id="age" placeholder="Years" oninput="saveData()">
+                            </div>
+                            <div>
+                                <label for="sex">Sex</label>
+                                <select id="sex" onchange="saveData()">
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <label for="activity">Activity</label>
+                        <select id="activity" onchange="saveData(); showWater()">
+                            <option value="1.2">Sedentary</option>
+                            <option value="1.375" selected>Light (1-3 days/wk)</option>
+                            <option value="1.55">Moderate (3-5 days/wk)</option>
+                            <option value="1.725">Very active (6-7 days/wk)</option>
+                        </select>
+
+                        <div class="button-row">
+                            <button class="primary" onclick="calculateBMI()">Calculate</button>
+                            <button class="secondary" onclick="resetBMI()">Reset</button>
+                        </div>
+
+                        <div id="result"></div>
+
+                    </section>
+
+                    <div class="col">
+
+                        <section class="card" id="goalCard">
+                            <h2>Daily Calorie Goal</h2>
+                            <label for="goal">Goal (kcal)</label>
+                            <input type="number" id="goal" value="2000" oninput="updateSummary()">
+                            <button class="secondary wide" onclick="suggestGoal()">Suggest a Goal from My BMI</button>
+                            <div id="goalNote" class="goal-note"></div>
+                        </section>
+
+                        <section class="card">
+                            <h2>Water Reminders</h2>
+                            <div class="setting">
+                                <div>
+                                    <strong>Remind me to drink</strong>
+                                    <span>Shows an alert while the app is open</span>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="waterRemindersToggle" onchange="setWaterReminders(this.checked)" aria-label="Remind me to drink water">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <label for="waterEvery">Remind me every</label>
+                            <select id="waterEvery" onchange="setWaterEvery(this.value)">
+                                <option value="1">1 hour</option>
+                                <option value="2">2 hours</option>
+                                <option value="3">3 hours</option>
+                                <option value="4">4 hours</option>
+                            </select>
+                            <button class="secondary wide" id="notifyBtn" onclick="requestWaterNotifications()">Enable browser alerts</button>
+                            <p class="note" id="notifyNote"></p>
+                        </section>
+
+                    </div>
+
+                </div>
+
+                <p class="footnote">Estimates only. This app is not medical advice.</p>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- ===== Add food sheet ===== -->
+    <div class="sheet-backdrop" id="sheet" onclick="sheetBackdrop(event)" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+            <div class="sheet-grab" aria-hidden="true"></div>
+            <h2 id="sheetTitle">Add food</h2>
+
+            <label for="foodName">Food</label>
+            <input type="text" id="foodName" placeholder="e.g. Chicken adobo" autocomplete="off">
+
+            <div class="two-col">
+                <div>
+                    <label for="foodCalories">Calories</label>
+                    <input type="number" id="foodCalories" placeholder="kcal">
+                </div>
+                <div>
+                    <label for="mealSelect">Meal</label>
+                    <select id="mealSelect">
+                        <option value="breakfast">Breakfast</option>
+                        <option value="lunch">Lunch</option>
+                        <option value="dinner">Dinner</option>
+                        <option value="snacks">Snacks</option>
                     </select>
                 </div>
             </div>
 
-            <ul id="planFoods"></ul>
+            <div id="calorieMessage" class="sheet-message"></div>
 
-            <div class="add-row">
-                <input type="text" id="planName" placeholder="Custom food">
-                <input type="number" id="planCalories" placeholder="kcal">
-            </div>
-            <button class="secondary wide" onclick="addCustomToPlan()">Add Custom Food</button>
-        </div>
-
-        <div id="copyPanel" class="panel" hidden>
-            <p class="panel-title" id="copyPanelTitle"></p>
-            <div class="chips" id="copyChips"></div>
             <div class="button-row">
-                <button class="secondary" onclick="pickCopyDays('weekdays')">Mon-Fri</button>
-                <button class="secondary" onclick="pickCopyDays('all')">All days</button>
+                <button class="primary" onclick="addFood()">Add Food</button>
+                <button class="secondary" onclick="closeSheet()">Cancel</button>
             </div>
-            <button class="primary wide" onclick="copyDay()">Copy</button>
+            <button class="link-btn centered" onclick="browseFoods()">Or browse the food list</button>
         </div>
-
-        <div id="planMessage" class="food-message"></div>
-        <p class="hint" id="planHint"></p>
-
-        <ul id="planList"></ul>
-
-        <div id="planSummary"></div>
-
-        <div class="button-row">
-            <button id="logAllBtn" class="primary" onclick="logAllPlanned()">Log All</button>
-            <button id="clearDayBtn" class="secondary" onclick="clearDay()">Clear Day</button>
-        </div>
-
     </div>
 
-    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="script.js"></script>
 </body>
