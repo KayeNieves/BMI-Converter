@@ -1179,3 +1179,28 @@ ul button.delete-btn:hover {
     }
 
 }
+
+/* ---------- Meal prep program mode ---------- */
+
+.program-banner {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--tint-soft);
+    color: var(--tint-text);
+    animation: pop 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+.program-banner[hidden] {
+    display: none;
+}
+
+.program-banner p {
+    margin: 0 0 10px 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.card-foods.program-mode {
+    box-shadow: 0 0 0 2px var(--tint), 0 10px 40px rgba(190, 95, 0, 0.2);
+}

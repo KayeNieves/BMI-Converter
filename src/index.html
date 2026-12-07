@@ -135,10 +135,17 @@
 
     </div>
 
-    <div class="container card-foods">
+    <div class="container card-foods" id="foodCard">
 
         <h2>Food List</h2>
-        <p class="hint">Add a food to today's list, or Plan it for the day selected in Meal Prep. Calories are estimates per serving.</p>
+        <p class="hint">Add a food to today's list. Calories are estimates per serving.</p>
+
+        <button id="programBtn" class="tint wide" onclick="toggleProgram()">Create Meal Prep Program</button>
+
+        <div id="programBanner" class="program-banner" hidden>
+            <p>You're entering a meal prep program. Choose a day, then add foods to that day's plan.</p>
+            <select id="programDay" aria-label="Day" onchange="selectDay(Number(this.value))"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select>
+        </div>
 
         <div class="food-tools">
             <div class="tool tool-search">
