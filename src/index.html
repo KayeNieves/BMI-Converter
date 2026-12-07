@@ -140,13 +140,6 @@
         <h2>Food List</h2>
         <p class="hint">Add a food to today's list. Calories are estimates per serving.</p>
 
-        <button id="programBtn" class="tint wide" onclick="toggleProgram()">Create Meal Prep Program</button>
-
-        <div id="programBanner" class="program-banner" hidden>
-            <p>You're entering a meal prep program. Choose a day, then add foods to that day's plan.</p>
-            <select id="programDay" aria-label="Day" onchange="selectDay(Number(this.value))"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select>
-        </div>
-
         <div class="food-tools">
             <div class="tool tool-search">
                 <label>Search</label>
@@ -178,6 +171,55 @@
         <h2>Meal Prep</h2>
 
         <div class="day-tabs" id="dayTabs"></div>
+
+        <div class="prep-toolbar">
+            <button id="addPanelBtn" class="primary" onclick="togglePanel('add')" aria-expanded="false">+ Add Food</button>
+            <button id="copyPanelBtn" class="secondary" onclick="togglePanel('copy')" aria-expanded="false">Copy Day</button>
+        </div>
+
+        <div id="addPanel" class="panel" hidden>
+            <p class="panel-title" id="addPanelTitle"></p>
+
+            <div class="food-tools">
+                <div class="tool tool-search">
+                    <label>Search</label>
+                    <input type="text" id="planSearch" placeholder="Search foods" autocomplete="off" oninput="showPlanFoods()">
+                </div>
+                <div class="tool tool-servings">
+                    <label>Servings</label>
+                    <input type="number" id="planServings" value="1" min="0.5" max="20" step="0.5">
+                </div>
+                <div class="tool tool-meal">
+                    <label>Meal</label>
+                    <select id="planMeal">
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner">Dinner</option>
+                    <option value="snacks">Snacks</option>
+                    </select>
+                </div>
+            </div>
+
+            <ul id="planFoods"></ul>
+
+            <div class="add-row">
+                <input type="text" id="planName" placeholder="Custom food">
+                <input type="number" id="planCalories" placeholder="kcal">
+            </div>
+            <button class="secondary wide" onclick="addCustomToPlan()">Add Custom Food</button>
+        </div>
+
+        <div id="copyPanel" class="panel" hidden>
+            <p class="panel-title" id="copyPanelTitle"></p>
+            <div class="chips" id="copyChips"></div>
+            <div class="button-row">
+                <button class="secondary" onclick="pickCopyDays('weekdays')">Mon-Fri</button>
+                <button class="secondary" onclick="pickCopyDays('all')">All days</button>
+            </div>
+            <button class="primary wide" onclick="copyDay()">Copy</button>
+        </div>
+
+        <div id="planMessage" class="food-message"></div>
         <p class="hint" id="planHint"></p>
 
         <ul id="planList"></ul>

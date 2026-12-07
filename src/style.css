@@ -603,7 +603,8 @@ button.tint {
     list-style: none;
 }
 
-#allFoods li {
+#allFoods li,
+#planFoods li {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -631,6 +632,7 @@ button.tint {
 }
 
 ul button.add-btn,
+ul button.log-btn,
 ul button.plan-btn,
 ul button.delete-btn {
     flex-shrink: 0;
@@ -640,7 +642,8 @@ ul button.delete-btn {
     font-size: 13px;
 }
 
-ul button.add-btn {
+ul button.add-btn,
+ul button.log-btn {
     margin-left: 10px;
     background: var(--tint-soft);
     color: var(--tint-text);
@@ -821,7 +824,8 @@ ul button.plan-btn:hover {
     color: var(--tint-text);
 }
 
-#allFoods li.empty {
+#allFoods li.empty,
+#planFoods li.empty {
     grid-column: 1 / -1;
     justify-content: center;
     border-style: dashed;
@@ -1057,7 +1061,8 @@ button.tint:hover {
     box-shadow: 0 6px 16px -6px rgba(190, 95, 0, 0.4);
 }
 
-ul button.add-btn:hover {
+ul button.add-btn:hover,
+ul button.log-btn:hover {
     background: var(--tint);
     color: var(--on-tint);
 }
@@ -1098,16 +1103,18 @@ ul button.delete-btn:hover {
 
 #foodList li:not(.empty),
 #planList li:not(.empty),
-#allFoods li {
+#allFoods li,
+#planFoods li {
     transition: background-color 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-#foodList li:not(.empty):not(.meal-head):hover,
+#foodList li:not(.empty):not(.meal-head):not(.pending-bar):hover,
 #planList li:not(.empty):not(.meal-head):hover {
     background-color: var(--fill);
 }
 
-#allFoods li:hover {
+#allFoods li:hover,
+#planFoods li:hover {
     background-color: var(--fill);
     transform: translateY(-2px);
 }
@@ -1180,27 +1187,92 @@ ul button.delete-btn:hover {
 
 }
 
-/* ---------- Meal prep program mode ---------- */
+/* ---------- Meal prep toolbar, panels and today's planned rows ---------- */
 
-.program-banner {
-    margin-top: 10px;
-    padding: 12px;
-    border-radius: 14px;
-    background: var(--tint-soft);
-    color: var(--tint-text);
-    animation: pop 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+.prep-toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 4px;
 }
 
-.program-banner[hidden] {
+.prep-toolbar button {
+    flex: 1;
+}
+
+.prep-toolbar button.active {
+    box-shadow: 0 0 0 2px var(--tint);
+}
+
+.panel {
+    margin: 10px 0;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--fill);
+    animation: pop 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+.panel[hidden] {
     display: none;
 }
 
-.program-banner p {
-    margin: 0 0 10px 0;
+.panel-title {
+    margin: 0 0 4px 0;
     font-size: 14px;
     font-weight: 600;
 }
 
-.card-foods.program-mode {
-    box-shadow: 0 0 0 2px var(--tint), 0 10px 40px rgba(190, 95, 0, 0.2);
+#planFoods {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    margin: 10px 0 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+button.chip {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--field);
+    color: var(--text);
+    font-size: 13px;
+}
+
+button.chip.selected {
+    background: var(--tint);
+    color: var(--on-tint);
+}
+
+button.chip.filled::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 7px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.6;
+}
+
+#foodList li.pending-bar {
+    background-color: var(--tint-soft);
+    color: var(--tint-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#foodList li.planned {
+    color: var(--text-2);
+    box-shadow: inset 3px 0 0 var(--tint);
 }
