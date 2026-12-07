@@ -4,6 +4,7 @@ let foods = [];
 let plan = [];
 let lastAdded = null;
 let lastPlanned = null;
+let programMode = false;
 let selectedDay = todayIndex();
 let currentUser = null;
 let clearTimer = null;
@@ -209,6 +210,7 @@ function loadData() {
 
     selectedDay = todayIndex();
     renderDayTabs();
+    setProgramMode(false);
     showFoods();
     showPlan();
 
@@ -455,20 +457,14 @@ function showFoodList() {
         info.appendChild(el("strong", "", foodList[i].name));
         info.appendChild(el("span", "", foodList[i].serving + " - " + foodList[i].calories + " kcal"));
 
-        let planButton = el("button", "plan-btn", "Plan");
-        planButton.type = "button";
-        planButton.onclick = function () {
-            addToPlan(i);
-        };
-
-        let addButton = el("button", "add-btn", "Add");
+        let addButton = el("button", "add-btn", programMode ? "Add to Plan" : "Add");
         addButton.type = "button";
         addButton.onclick = function () {
-            addListedFood(i);
+            if (programMode) addToPlan(i);
+            else addListedFood(i);
         };
 
         let actions = el("div", "food-actions");
-        actions.appendChild(planButton);
         actions.appendChild(addButton);
 
         item.appendChild(info);
@@ -754,9 +750,35 @@ function renderDayTabs() {
 
 }
 
+function setProgramMode(on) {
+
+    programMode = on;
+
+    let button = document.getElementById("programBtn");
+
+    button.textContent = on ? "Done" : "Create Meal Prep Program";
+    button.className = on ? "primary wide" : "tint wide";
+
+    document.getElementById("programBanner").hidden = !on;
+    document.getElementById("foodCard").classList.toggle("program-mode", on);
+    document.getElementById("programDay").value = String(selectedDay);
+
+    showFoodList();
+    showPlan();
+
+}
+
+function toggleProgram() {
+
+    setProgramMode(!programMode);
+
+}
+
 function selectDay(day) {
 
     selectedDay = day;
+
+    document.getElementById("programDay").value = String(day);
 
     resetClearButton();
     renderDayTabs();
@@ -881,12 +903,17 @@ function showPlan() {
 
     list.innerHTML = "";
 
-    document.getElementById("planHint").textContent = isToday
-        ? "Tick a food to log it to Today's Food."
-        : DAY_NAMES[selectedDay] + " plan. You can tick foods on the day itself.";
+    if (programMode) {
+        document.getElementById("planHint").textContent = "Building " + DAY_NAMES[selectedDay] + "'s program. Add foods from the Food List.";
+    }
+    else {
+        document.getElementById("planHint").textContent = isToday
+            ? "Tick a food to log it to Today's Food."
+            : DAY_NAMES[selectedDay] + " plan. You can tick foods on the day itself.";
+    }
 
     if (items.length === 0) {
-        list.appendChild(el("li", "empty", "Nothing planned. Use Plan in the Food List."));
+        list.appendChild(el("li", "empty", "Nothing planned. Tap Create Meal Prep Program in the Food List."));
     }
 
     for (let m = 0; m < MEALS.length; m++) {
