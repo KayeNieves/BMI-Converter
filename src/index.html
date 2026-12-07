@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FFE29A" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2A1405" media="(prefers-color-scheme: dark)">
+    <title>BMI Calculator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="bg" aria-hidden="true">
+        <span class="blob blob-1"></span>
+        <span class="blob blob-2"></span>
+        <span class="blob blob-3"></span>
+    </div>
+
+    <div class="topbar" id="topBar" hidden>
+        <span id="userLabel"></span>
+        <button id="logoutBtn" class="tint" onclick="logout()">Log Out</button>
+    </div>
+
+    <div class="container card-auth" id="authCard">
+
+        <h2>Welcome</h2>
+
+        <div class="tabs" id="tabs">
+            <button id="loginTab" class="tab active" onclick="showAuth('login')">Log In</button>
+            <button id="signupTab" class="tab" onclick="showAuth('signup')">Create Account</button>
+        </div>
+
+        <label>Username</label>
+        <input type="text" id="authUsername" autocomplete="username" autofocus>
+
+        <label>Password</label>
+        <input type="password" id="authPassword" autocomplete="current-password">
+
+        <div id="confirmBox" hidden>
+            <label>Confirm Password</label>
+            <input type="password" id="authConfirm" autocomplete="new-password">
+        </div>
+
+        <button id="authSubmit" class="primary" onclick="submitAuth()">Log In</button>
+
+        <div id="authMessage" class="auth-message"></div>
+
+    </div>
+
+    <div class="app" id="app" hidden>
+
+    <div class="container card-bmi">
+
+        <h2>BMI Calculator</h2>
+
+        <label>Weight (kg)</label>
+        <input type="number" id="weight" placeholder="Enter your weight">
+
+        <label>Height (cm)</label>
+        <input type="number" id="height" placeholder="Enter your height">
+
+        <div class="two-col">
+            <div>
+                <label>Age</label>
+                <input type="number" id="age" placeholder="Years" oninput="saveData()">
+            </div>
+            <div>
+                <label>Sex</label>
+                <select id="sex" onchange="saveData()">
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
+            </div>
+        </div>
+
+        <label>Activity</label>
+        <select id="activity" onchange="saveData()">
+            <option value="1.2">Sedentary</option>
+            <option value="1.375" selected>Light (1-3 days/wk)</option>
+            <option value="1.55">Moderate (3-5 days/wk)</option>
+            <option value="1.725">Very active (6-7 days/wk)</option>
+        </select>
+
+        <div class="button-row">
+            <button class="primary" onclick="calculateBMI()">Calculate</button>
+            <button class="secondary" onclick="resetBMI()">Reset</button>
+        </div>
+
+        <div id="result"></div>
+
+        <button class="secondary wide" onclick="suggestGoal()">Suggest Daily Goal</button>
+        <div id="goalNote" class="goal-note"></div>
+
+    </div>
+
+    <div class="container card-tracker">
+
+        <h2>Calorie Tracker</h2>
+
+        <div class="goal-row">
+            <label>Daily Goal (kcal)</label>
+            <input type="number" id="goal" value="2000" oninput="updateSummary()">
+        </div>
+
+        <div class="bar">
+            <div id="barFill" class="bar-fill"></div>
+        </div>
+        <div id="barLabel"></div>
+
+        <div class="add-row">
+            <input type="text" id="foodName" placeholder="Food">
+            <input type="number" id="foodCalories" placeholder="kcal">
+        </div>
+
+        <div class="add-row">
+            <select id="mealSelect" aria-label="Meal">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snacks">Snacks</option>
+            </select>
+        </div>
+
+        <div class="button-row">
+            <button class="primary" onclick="addFood()">Add</button>
+            <button class="secondary" onclick="resetCalories()">Reset</button>
+        </div>
+
+        <div id="calorieMessage"></div>
+
+        <h3>Today's Food</h3>
+        <ul id="foodList"></ul>
+
+        <div id="calorieSummary"></div>
+
+    </div>
+
+    <div class="container card-foods" id="foodCard">
+
+        <h2>Food List</h2>
+        <p class="hint">Add a food to today's list. Calories are estimates per serving.</p>
+
+        <div class="food-tools">
+            <div class="tool tool-search">
+                <label>Search</label>
+                <input type="text" id="foodSearch" placeholder="Search foods" autocomplete="off" oninput="showFoodList()">
+            </div>
+            <div class="tool tool-servings">
+                <label>Servings</label>
+                <input type="number" id="servings" value="1" min="0.5" max="20" step="0.5">
+            </div>
+            <div class="tool tool-meal">
+                <label>Meal</label>
+                <select id="foodMeal">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snacks">Snacks</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="foodMessage" class="food-message"></div>
+
+        <ul id="allFoods"></ul>
+
+    </div>
+
+    <div class="container card-prep">
+
+        <h2>Meal Prep</h2>
+
+        <div class="day-tabs" id="dayTabs"></div>
+
+        <div class="prep-toolbar">
+            <button id="addPanelBtn" class="primary" onclick="togglePanel('add')" aria-expanded="false">+ Add Food</button>
+            <button id="copyPanelBtn" class="secondary" onclick="togglePanel('copy')" aria-expanded="false">Copy Day</button>
+        </div>
+
+        <div id="addPanel" class="panel" hidden>
+            <p class="panel-title" id="addPanelTitle"></p>
+
+            <div class="food-tools">
+                <div class="tool tool-search">
+                    <label>Search</label>
+                    <input type="text" id="planSearch" placeholder="Search foods" autocomplete="off" oninput="showPlanFoods()">
+                </div>
+                <div class="tool tool-servings">
+                    <label>Servings</label>
+                    <input type="number" id="planServings" value="1" min="0.5" max="20" step="0.5">
+                </div>
+                <div class="tool tool-meal">
+                    <label>Meal</label>
+                    <select id="planMeal">
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner">Dinner</option>
+                    <option value="snacks">Snacks</option>
+                    </select>
+                </div>
+            </div>
+
+            <ul id="planFoods"></ul>
+
+            <div class="add-row">
+                <input type="text" id="planName" placeholder="Custom food">
+                <input type="number" id="planCalories" placeholder="kcal">
+            </div>
+            <button class="secondary wide" onclick="addCustomToPlan()">Add Custom Food</button>
+        </div>
+
+        <div id="copyPanel" class="panel" hidden>
+            <p class="panel-title" id="copyPanelTitle"></p>
+            <div class="chips" id="copyChips"></div>
+            <div class="button-row">
+                <button class="secondary" onclick="pickCopyDays('weekdays')">Mon-Fri</button>
+                <button class="secondary" onclick="pickCopyDays('all')">All days</button>
+            </div>
+            <button class="primary wide" onclick="copyDay()">Copy</button>
+        </div>
+
+        <div id="planMessage" class="food-message"></div>
+        <p class="hint" id="planHint"></p>
+
+        <ul id="planList"></ul>
+
+        <div id="planSummary"></div>
+
+        <div class="button-row">
+            <button id="logAllBtn" class="primary" onclick="logAllPlanned()">Log All</button>
+            <button id="clearDayBtn" class="secondary" onclick="clearDay()">Clear Day</button>
+        </div>
+
+    </div>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

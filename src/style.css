@@ -1,0 +1,1278 @@
+/* Warm palette: orange, yellow and white */
+
+:root {
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light dark;
+
+    --text: #2B1A0A;
+    --text-2: rgba(80, 48, 16, 0.78);
+    --glass: rgba(255, 252, 244, 0.58);
+    --glass-solid: rgba(255, 252, 245, 0.95);
+    --glass-border: rgba(255, 255, 255, 0.78);
+    --glass-shadow: 0 10px 40px rgba(190, 95, 0, 0.2);
+    --glass-highlight: rgba(255, 255, 255, 0.7);
+    --field: rgba(255, 255, 255, 0.68);
+    --field-border: rgba(130, 75, 10, 0.16);
+    --separator: rgba(130, 75, 10, 0.18);
+    --fill: rgba(210, 130, 30, 0.18);
+    --thumb: rgba(255, 255, 255, 0.98);
+
+    --tint: #FF9500;
+    --on-tint: #2B1700;
+    --tint-text: #8F4300;
+    --tint-soft: rgba(255, 149, 0, 0.2);
+
+    --good: #FFC21A;
+    --warn: #FF9500;
+    --bad: #E8452C;
+    --bad-soft: rgba(232, 69, 44, 0.14);
+    --success-text: #7A5200;
+    --error-text: #BC2E0D;
+
+    --bg-1: #FFF8E6;
+    --bg-2: #FFE29A;
+    --bg-3: #FFB36B;
+
+    --control-h: 40px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text: #FFF4E5;
+        --text-2: rgba(255, 236, 212, 0.72);
+        --glass: rgba(52, 30, 12, 0.58);
+        --glass-solid: rgba(52, 32, 16, 0.96);
+        --glass-border: rgba(255, 220, 170, 0.18);
+        --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        --glass-highlight: rgba(255, 230, 190, 0.14);
+        --field: rgba(255, 200, 130, 0.12);
+        --field-border: rgba(255, 220, 170, 0.12);
+        --separator: rgba(255, 210, 150, 0.2);
+        --fill: rgba(255, 190, 110, 0.22);
+        --thumb: rgba(130, 85, 40, 0.95);
+
+        --tint: #FF9F0A;
+        --on-tint: #1A0E00;
+        --tint-text: #FFB85C;
+        --tint-soft: rgba(255, 159, 10, 0.26);
+
+        --good: #FFD60A;
+        --warn: #FF9F0A;
+        --bad: #FF5E3A;
+        --bad-soft: rgba(255, 94, 58, 0.24);
+        --success-text: #FFD66B;
+        --error-text: #FF8A6B;
+
+        --bg-1: #2A1405;
+        --bg-2: #4A2308;
+        --bg-3: #6B3410;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    padding: 12px 20px 20px 20px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font);
+    color: var(--text);
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2) 50%, var(--bg-3));
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Background blobs (what the glass blurs) ---------- */
+
+.bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.75;
+    animation: drift 24s ease-in-out infinite alternate;
+}
+
+.blob-1 {
+    width: 46vmax;
+    height: 46vmax;
+    top: -12vmax;
+    left: -10vmax;
+    background: #FFD34D;
+}
+
+.blob-2 {
+    width: 40vmax;
+    height: 40vmax;
+    right: -8vmax;
+    bottom: -14vmax;
+    background: #FF8F3D;
+    animation-delay: -8s;
+}
+
+.blob-3 {
+    width: 30vmax;
+    height: 30vmax;
+    top: 32%;
+    left: 42%;
+    background: #FFF0C2;
+    opacity: 0.6;
+    animation-delay: -14s;
+}
+
+@keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(6vmax, -4vmax) scale(1.12); }
+}
+
+@media (prefers-color-scheme: dark) {
+    .blob { opacity: 0.55; }
+    .blob-1 { background: #D9820F; }
+    .blob-2 { background: #E5541B; }
+    .blob-3 { background: #F2B134; opacity: 0.4; }
+}
+
+/* ---------- Frosted glass surfaces ---------- */
+
+.container,
+.topbar {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.container {
+    padding: 22px;
+    border-radius: 28px;
+    text-align: left;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(120, 120, 128, 0.4) transparent;
+}
+
+.app {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 20px;
+    width: 100%;
+}
+
+.card-bmi {
+    flex: 0 0 290px;
+}
+
+.card-tracker {
+    flex: 1 1 340px;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+}
+
+.card-foods {
+    flex: 1.4 1 440px;
+    max-width: 640px;
+}
+
+.card-prep {
+    flex: 1 1 340px;
+    max-width: 420px;
+}
+
+.card-auth {
+    width: 100%;
+    max-width: 360px;
+    margin: auto 0;
+}
+
+/* ---------- Text ---------- */
+
+.container h2 {
+    margin: 0 0 14px 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.container h3 {
+    margin: 16px 4px 6px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text-2);
+}
+
+label {
+    display: block;
+    margin: 12px 4px 4px 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+.hint {
+    margin: 0 4px 4px 4px;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+/* ---------- Inputs ---------- */
+
+input {
+    width: 100%;
+    height: var(--control-h);
+    padding: 0 14px;
+    border: 1px solid var(--field-border);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input::placeholder {
+    color: var(--text-2);
+    opacity: 0.75;
+}
+
+input:focus {
+    border-color: var(--tint);
+    box-shadow: 0 0 0 4px var(--tint-soft);
+}
+
+input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* ---------- Buttons ---------- */
+
+button {
+    position: relative;
+    overflow: hidden;
+    height: var(--control-h);
+    padding: 0 18px;
+    border: none;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s, filter 0.2s, background-color 0.2s, color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:hover {
+    transform: translateY(-2px);
+}
+
+button:active {
+    transform: scale(0.95);
+}
+
+button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--tint-soft), 0 0 0 1px var(--tint);
+}
+
+button.primary {
+    background: var(--tint);
+    color: var(--on-tint);
+}
+
+button.primary:hover {
+    filter: brightness(1.08);
+}
+
+button.secondary {
+    background: var(--fill);
+    color: var(--text);
+}
+
+button.secondary:hover {
+    filter: brightness(0.96);
+}
+
+button.tint {
+    background: var(--tint-soft);
+    color: var(--tint-text);
+}
+
+.button-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.button-row button {
+    flex: 1;
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+    align-self: flex-end;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 4px 4px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+}
+
+#logoutBtn {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+/* ---------- Login: segmented control ---------- */
+
+.tabs {
+    position: relative;
+    display: flex;
+    margin-bottom: 8px;
+    padding: 2px;
+    border-radius: 10px;
+    background: var(--fill);
+}
+
+.tabs::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc(50% - 2px);
+    border-radius: 8px;
+    background: var(--thumb);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+.tabs.signup::before {
+    transform: translateX(100%);
+}
+
+.tab {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.tab.active {
+    font-weight: 600;
+}
+
+#authSubmit {
+    width: 100%;
+    margin-top: 16px;
+}
+
+.auth-message {
+    min-height: 18px;
+    margin-top: 10px;
+    font-size: 14px;
+    text-align: center;
+}
+
+.auth-message.error {
+    color: var(--error-text);
+}
+
+.auth-message.success {
+    color: var(--success-text);
+}
+
+/* ---------- BMI result ---------- */
+
+#result:not(:empty) {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
+    text-align: center;
+}
+
+#result h3 {
+    margin: 0 0 4px 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: var(--text);
+}
+
+#result p {
+    margin: 0;
+    color: var(--text-2);
+}
+
+/* ---------- Calorie tracker ---------- */
+
+.goal-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.goal-row label {
+    flex: none;
+    margin: 0 0 0 4px;
+}
+
+.goal-row input {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+}
+
+.bar {
+    height: 10px;
+    margin: 14px 0 6px 0;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+}
+
+.bar-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--good);
+    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 2.2s linear infinite;
+    transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s;
+}
+
+.bar-fill.warning {
+    background-color: var(--warn);
+}
+
+.bar-fill.over {
+    background-color: var(--bad);
+}
+
+#barLabel {
+    margin-bottom: 4px;
+    font-size: 13px;
+    text-align: right;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.add-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.add-row input {
+    min-width: 0;
+}
+
+#foodName {
+    flex: 2;
+}
+
+#foodCalories {
+    flex: 1;
+}
+
+#calorieMessage {
+    min-height: 18px;
+    margin: 8px 4px 0 4px;
+    font-size: 13px;
+    color: var(--error-text);
+}
+
+#foodList {
+    flex: 1 1 auto;
+    min-height: 56px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
+    scrollbar-width: thin;
+}
+
+#foodList li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    font-size: 15px;
+}
+
+#foodList li + li {
+    background-image: linear-gradient(var(--separator), var(--separator));
+    background-size: calc(100% - 12px) 1px;
+    background-position: right top;
+    background-repeat: no-repeat;
+}
+
+#foodList li.empty {
+    justify-content: center;
+    color: var(--text-2);
+}
+
+#calorieSummary,
+#planSummary {
+    margin-top: 12px;
+    padding: 2px 12px;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
+    font-size: 14px;
+}
+
+#calorieSummary p,
+#planSummary p {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 0;
+}
+
+#calorieSummary p + p,
+#planSummary p + p {
+    border-top: 1px solid var(--separator);
+}
+
+#calorieSummary b,
+#planSummary b {
+    font-variant-numeric: tabular-nums;
+}
+
+#calorieSummary .over b {
+    color: var(--error-text);
+}
+
+/* ---------- Food list ---------- */
+
+#allFoods {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 8px;
+    margin: 12px 0 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+#allFoods li,
+#planFoods li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
+}
+
+.food-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.food-info strong {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.food-info span {
+    font-size: 12px;
+    color: var(--text-2);
+}
+
+ul button.add-btn,
+ul button.log-btn,
+ul button.plan-btn,
+ul button.delete-btn {
+    flex-shrink: 0;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+ul button.add-btn,
+ul button.log-btn {
+    margin-left: 10px;
+    background: var(--tint-soft);
+    color: var(--tint-text);
+}
+
+ul button.delete-btn {
+    margin-left: 10px;
+    background: var(--bad-soft);
+    color: var(--error-text);
+}
+
+/* ---------- Selects, gauge and small controls ---------- */
+
+select {
+    width: 100%;
+    height: var(--control-h);
+    padding: 0 12px;
+    border: 1px solid var(--field-border);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+select:focus {
+    border-color: var(--tint);
+    box-shadow: 0 0 0 4px var(--tint-soft);
+}
+
+.two-col {
+    display: flex;
+    gap: 10px;
+}
+
+.two-col > div {
+    flex: 1;
+    min-width: 0;
+}
+
+button.wide {
+    width: 100%;
+    margin-top: 10px;
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+button:disabled:hover,
+button.primary:disabled:hover,
+button.secondary:disabled:hover {
+    transform: none;
+    box-shadow: none;
+    filter: none;
+}
+
+button.primary:disabled:hover::after {
+    transform: translateX(-120%);
+}
+
+.goal-note {
+    margin: 10px 4px 0 4px;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+.goal-note:empty {
+    display: none;
+}
+
+.goal-note b {
+    color: var(--text);
+}
+
+.goal-note.error {
+    color: var(--error-text);
+}
+
+.gauge {
+    margin-top: 12px;
+}
+
+.gauge-bar {
+    position: relative;
+    display: flex;
+    height: 10px;
+}
+
+.w-under { width: 28.33%; }
+.w-normal { width: 21.67%; }
+.w-over { width: 16.67%; }
+.w-obese { width: 33.33%; }
+
+.seg-under { background: #FFC21A; border-radius: 999px 0 0 999px; }
+.seg-normal { background: #7BC96F; }
+.seg-over { background: #FF9500; }
+.seg-obese { background: #E8452C; border-radius: 0 999px 999px 0; }
+
+.gauge-marker {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    border: 3px solid var(--text);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    transform: translate(-50%, -50%);
+    transition: left 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.gauge-labels {
+    display: flex;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-2);
+}
+
+.gauge-labels span {
+    overflow: hidden;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* ---------- Food list tools ---------- */
+
+.food-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    margin-top: 6px;
+}
+
+.food-tools .tool {
+    flex: 1 1 90px;
+    min-width: 0;
+}
+
+.food-tools .tool-search {
+    flex: 2 1 160px;
+}
+
+.food-message {
+    min-height: 18px;
+    margin: 8px 4px 0 4px;
+    font-size: 13px;
+    color: var(--success-text);
+}
+
+.food-message.error {
+    color: var(--error-text);
+}
+
+.food-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+ul .food-actions button.add-btn,
+ul .food-actions button.plan-btn {
+    margin-left: 0;
+}
+
+ul button.plan-btn {
+    background: var(--fill);
+    color: var(--text);
+}
+
+ul button.plan-btn:hover {
+    background: var(--tint-soft);
+    color: var(--tint-text);
+}
+
+#allFoods li.empty,
+#planFoods li.empty {
+    grid-column: 1 / -1;
+    justify-content: center;
+    border-style: dashed;
+    color: var(--text-2);
+}
+
+/* ---------- Meal groups (Today's Food and Meal Prep) ---------- */
+
+#foodList li.meal-head,
+#planList li.meal-head {
+    padding: 6px 12px;
+    background-color: var(--fill);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+/* ---------- Meal prep ---------- */
+
+.day-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+button.day-tab {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0;
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 12px;
+}
+
+button.day-tab.active {
+    background: var(--tint);
+    color: var(--on-tint);
+}
+
+button.day-tab.today::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    transform: translateX(-50%);
+}
+
+#planList {
+    min-height: 56px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--field);
+}
+
+#planList li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    font-size: 15px;
+}
+
+#planList li + li {
+    background-image: linear-gradient(var(--separator), var(--separator));
+    background-size: calc(100% - 12px) 1px;
+    background-position: right top;
+    background-repeat: no-repeat;
+}
+
+#planList li.empty {
+    justify-content: center;
+    color: var(--text-2);
+    font-size: 14px;
+    text-align: center;
+}
+
+.plan-row .food-info {
+    flex: 1;
+}
+
+.plan-row.done .food-info strong {
+    opacity: 0.55;
+    text-decoration: line-through;
+}
+
+.plan-kcal {
+    flex-shrink: 0;
+    color: var(--text-2);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+button.check-btn {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 2px solid var(--tint);
+    border-radius: 8px;
+    background: transparent;
+}
+
+button.check-btn::after {
+    content: "";
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    width: 6px;
+    height: 11px;
+    border: solid var(--on-tint);
+    border-width: 0 2.5px 2.5px 0;
+    transform: translate(-50%, -50%) rotate(45deg) scale(0);
+    transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+button.check-btn[aria-checked="true"] {
+    background: var(--tint);
+}
+
+button.check-btn[aria-checked="true"]::after {
+    transform: translate(-50%, -50%) rotate(45deg) scale(1);
+}
+
+button.check-btn:hover:not(:disabled) {
+    transform: scale(1.12);
+}
+
+button.remove-btn {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--bad-soft);
+    color: var(--error-text);
+    font-size: 16px;
+    line-height: 1;
+}
+
+button.remove-btn:hover {
+    background: var(--bad);
+    color: #fff;
+}
+
+/* ---------- Animations and blur effects ---------- */
+
+@keyframes blurIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); filter: blur(14px); }
+    to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes pop {
+    from { opacity: 0; transform: scale(0.9); filter: blur(8px); }
+    to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes itemIn {
+    from { opacity: 0; transform: translateX(-14px); filter: blur(6px); }
+    to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes itemOut {
+    to { opacity: 0; transform: translateX(16px); filter: blur(6px); }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+
+@keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+
+/* Cards and top bar blur in when they appear (login, logout, page load) */
+.container,
+.topbar {
+    animation: blurIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    transition: transform 0.3s, filter 0.3s, opacity 0.3s;
+}
+
+.card-tracker { animation-delay: 0.08s; }
+.card-foods { animation-delay: 0.16s; }
+
+.container:hover {
+    transform: translateY(-3px);
+}
+
+/* Blur the other cards slightly while you work in one */
+@media (hover: hover) and (min-width: 961px) {
+    .app:has(.container:hover, .container:focus-within) .container:not(:hover):not(:focus-within) {
+        filter: blur(1.5px);
+        opacity: 0.8;
+    }
+}
+
+/* Button shine sweep */
+button.primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.6s;
+    pointer-events: none;
+}
+
+button.primary:hover::after {
+    transform: translateX(120%);
+}
+
+button.primary:hover {
+    box-shadow: 0 8px 22px -4px rgba(255, 149, 0, 0.6);
+}
+
+button.secondary:hover,
+button.tint:hover {
+    box-shadow: 0 6px 16px -6px rgba(190, 95, 0, 0.4);
+}
+
+ul button.add-btn:hover,
+ul button.log-btn:hover {
+    background: var(--tint);
+    color: var(--on-tint);
+}
+
+ul button.delete-btn:hover {
+    background: var(--bad);
+    color: #fff;
+}
+
+.tab:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.tab:active {
+    transform: scale(0.96);
+}
+
+/* BMI result pops in */
+#result > * {
+    animation: pop 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+#result p {
+    animation-delay: 0.08s;
+}
+
+/* Food rows */
+#foodList li.new,
+#planList li.new {
+    animation: itemIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+#foodList li.leaving,
+#planList li.leaving {
+    animation: itemOut 0.22s ease-in forwards;
+}
+
+#foodList li:not(.empty),
+#planList li:not(.empty),
+#allFoods li,
+#planFoods li {
+    transition: background-color 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#foodList li:not(.empty):not(.meal-head):not(.pending-bar):hover,
+#planList li:not(.empty):not(.meal-head):hover {
+    background-color: var(--fill);
+}
+
+#allFoods li:hover,
+#planFoods li:hover {
+    background-color: var(--fill);
+    transform: translateY(-2px);
+}
+
+/* Login messages */
+.auth-message.error {
+    animation: shake 0.4s;
+}
+
+.auth-message.success {
+    animation: pop 0.4s backwards;
+}
+
+/* ---------- Fallbacks and accessibility ---------- */
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .container,
+    .topbar {
+        background: var(--glass-solid);
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .container,
+    .topbar {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: var(--glass-solid);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blob {
+        animation: none;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+
+    * {
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ---------- Small screens: stack the cards ---------- */
+
+@media (max-width: 960px) {
+
+    body {
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .app {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .container {
+        flex: none;
+        width: 100%;
+        max-width: 420px;
+        max-height: none;
+        overflow-y: visible;
+    }
+
+}
+
+/* ---------- Meal prep toolbar, panels and today's planned rows ---------- */
+
+.prep-toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.prep-toolbar button {
+    flex: 1;
+}
+
+.prep-toolbar button.active {
+    box-shadow: 0 0 0 2px var(--tint);
+}
+
+.panel {
+    margin: 10px 0;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--fill);
+    animation: pop 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+.panel[hidden] {
+    display: none;
+}
+
+.panel-title {
+    margin: 0 0 4px 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#planFoods {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    margin: 10px 0 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+button.chip {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--field);
+    color: var(--text);
+    font-size: 13px;
+}
+
+button.chip.selected {
+    background: var(--tint);
+    color: var(--on-tint);
+}
+
+button.chip.filled::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 7px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.6;
+}
+
+#foodList li.pending-bar {
+    background-color: var(--tint-soft);
+    color: var(--tint-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#foodList li.planned {
+    color: var(--text-2);
+    box-shadow: inset 3px 0 0 var(--tint);
+}
