@@ -4,7 +4,9 @@ let foods = [];
 let plan = [];
 let lastAdded = null;
 let lastPlanned = null;
-let programMode = false;
+let openPanel = "";
+let copyTargets = [];
+let planMessageTimer = null;
 let selectedDay = todayIndex();
 let currentUser = null;
 let clearTimer = null;
@@ -210,7 +212,7 @@ function loadData() {
 
     selectedDay = todayIndex();
     renderDayTabs();
-    setProgramMode(false);
+    setPanel("");
     showFoods();
     showPlan();
 
@@ -418,12 +420,12 @@ function setFoodMessage(text, isError) {
 
 }
 
-function getServings() {
+function readServings(inputId, report) {
 
-    let servings = Number(document.getElementById("servings").value);
+    let servings = Number(document.getElementById(inputId).value);
 
     if (!(servings >= 0.5 && servings <= 20)) {
-        setFoodMessage("Servings must be from 0.5 to 20.", true);
+        report("Servings must be from 0.5 to 20.");
         return null;
     }
 
@@ -437,17 +439,16 @@ function foodLabel(food, servings) {
 
 }
 
-function showFoodList() {
+function renderFoodRows(list, query, label, onAdd) {
 
-    let list = document.getElementById("allFoods");
-    let query = document.getElementById("foodSearch").value.trim().toLowerCase();
+    let text = query.trim().toLowerCase();
     let shown = 0;
 
     list.innerHTML = "";
 
     for (let i = 0; i < foodList.length; i++) {
 
-        if (query !== "" && foodList[i].name.toLowerCase().indexOf(query) === -1) continue;
+        if (text !== "" && foodList[i].name.toLowerCase().indexOf(text) === -1) continue;
 
         shown++;
 
@@ -457,11 +458,10 @@ function showFoodList() {
         info.appendChild(el("strong", "", foodList[i].name));
         info.appendChild(el("span", "", foodList[i].serving + " - " + foodList[i].calories + " kcal"));
 
-        let addButton = el("button", "add-btn", programMode ? "Add to Plan" : "Add");
+        let addButton = el("button", "add-btn", label);
         addButton.type = "button";
         addButton.onclick = function () {
-            if (programMode) addToPlan(i);
-            else addListedFood(i);
+            onAdd(i);
         };
 
         let actions = el("div", "food-actions");
@@ -476,6 +476,18 @@ function showFoodList() {
     if (shown === 0) {
         list.appendChild(el("li", "empty", "No foods match your search."));
     }
+
+}
+
+function showFoodList() {
+
+    renderFoodRows(document.getElementById("allFoods"), document.getElementById("foodSearch").value, "Add", addListedFood);
+
+}
+
+function showPlanFoods() {
+
+    renderFoodRows(document.getElementById("planFoods"), document.getElementById("planSearch").value, "Add", addToPlan);
 
 }
 
@@ -509,7 +521,9 @@ function scrollToNewFood() {
 
 function addListedFood(index) {
 
-    let servings = getServings();
+    let servings = readServings("servings", function (text) {
+        setFoodMessage(text, true);
+    });
 
     if (servings === null) return;
 
@@ -564,10 +578,30 @@ function removeFood(food) {
 function showFoods() {
 
     let list = document.getElementById("foodList");
+    let pending = planItems(todayIndex()).filter(function (item) {
+        return !isLogged(item);
+    });
+
     list.innerHTML = "";
 
-    if (foods.length === 0) {
+    if (foods.length === 0 && pending.length === 0) {
         list.appendChild(el("li", "empty", "No food added yet."));
+    }
+
+    if (pending.length > 0) {
+
+        let bar = el("li", "pending-bar");
+        bar.appendChild(el("span", "", pending.length + (pending.length === 1 ? " planned food left today" : " planned foods left today")));
+
+        let logAll = el("button", "log-btn", "Log All");
+        logAll.type = "button";
+        logAll.onclick = function () {
+            logAllPlanned();
+        };
+
+        bar.appendChild(logAll);
+        list.appendChild(bar);
+
     }
 
     for (let m = 0; m < MEALS.length; m++) {
@@ -576,17 +610,26 @@ function showFoods() {
             return food.meal === MEALS[m].id;
         });
 
-        if (items.length === 0) continue;
+        let waiting = pending.filter(function (item) {
+            return item.meal === MEALS[m].id;
+        });
+
+        if (items.length === 0 && waiting.length === 0) continue;
 
         let total = 0;
+        let waitingTotal = 0;
 
         for (let i = 0; i < items.length; i++) {
             total += items[i].calories;
         }
 
+        for (let i = 0; i < waiting.length; i++) {
+            waitingTotal += planCalories(waiting[i]);
+        }
+
         let head = el("li", "meal-head");
         head.appendChild(el("span", "", MEALS[m].label));
-        head.appendChild(el("span", "", total + " kcal"));
+        head.appendChild(el("span", "", total + " kcal" + (waitingTotal > 0 ? " + " + waitingTotal + " planned" : "")));
         list.appendChild(head);
 
         for (let i = 0; i < items.length; i++) {
@@ -607,6 +650,24 @@ function showFoods() {
             item.appendChild(el("span", "", food.name + " - " + food.calories + " kcal"));
             item.appendChild(deleteButton);
             list.appendChild(item);
+
+        }
+
+        for (let i = 0; i < waiting.length; i++) {
+
+            let planned = waiting[i];
+
+            let logButton = el("button", "log-btn", "Log");
+            logButton.type = "button";
+            logButton.onclick = function () {
+                logPlanItem(planned);
+                showPlan();
+            };
+
+            let row = el("li", "planned");
+            row.appendChild(el("span", "", planLabel(planned) + " - " + planCalories(planned) + " kcal"));
+            row.appendChild(logButton);
+            list.appendChild(row);
 
         }
 
@@ -750,71 +811,106 @@ function renderDayTabs() {
 
 }
 
-function setProgramMode(on) {
-
-    programMode = on;
-
-    let button = document.getElementById("programBtn");
-
-    button.textContent = on ? "Done" : "Create Meal Prep Program";
-    button.className = on ? "primary wide" : "tint wide";
-
-    document.getElementById("programBanner").hidden = !on;
-    document.getElementById("foodCard").classList.toggle("program-mode", on);
-    document.getElementById("programDay").value = String(selectedDay);
-
-    showFoodList();
-    showPlan();
-
-}
-
-function toggleProgram() {
-
-    setProgramMode(!programMode);
-
-}
-
 function selectDay(day) {
 
     selectedDay = day;
-
-    document.getElementById("programDay").value = String(day);
+    copyTargets = [];
 
     resetClearButton();
     renderDayTabs();
+    refreshPanelTitles();
+
+    if (openPanel === "copy") renderCopyChips();
+
     showPlan();
 
 }
 
-function addToPlan(index) {
+function setPlanMessage(text, isError) {
 
-    let servings = getServings();
+    let message = document.getElementById("planMessage");
 
-    if (servings === null) return;
+    message.textContent = text;
+    message.className = isError ? "food-message error" : "food-message";
 
-    let food = foodList[index];
+    clearTimeout(planMessageTimer);
+    planMessageTimer = setTimeout(function () {
+        message.textContent = "";
+    }, 2500);
+
+}
+
+function pushPlanItem(name, serving, calories, servings) {
+
     let item = {
         id: newId(),
         day: selectedDay,
-        name: food.name,
-        serving: food.serving,
-        calories: food.calories,
+        name: name,
+        serving: serving,
+        calories: calories,
         servings: servings,
-        meal: validMeal(document.getElementById("foodMeal").value)
+        meal: validMeal(document.getElementById("planMeal").value)
     };
 
     plan.push(item);
     lastPlanned = item;
 
     showPlan();
+    showFoods();
     saveData();
-    setFoodMessage("Added to " + DAY_NAMES[selectedDay] + "'s plan.", false);
+    setPlanMessage("Added to " + DAY_NAMES[selectedDay] + ".", false);
+
+}
+
+function addToPlan(index) {
+
+    let servings = readServings("planServings", function (text) {
+        setPlanMessage(text, true);
+    });
+
+    if (servings === null) return;
+
+    let food = foodList[index];
+
+    pushPlanItem(food.name, food.serving, food.calories, servings);
+
+}
+
+function addCustomToPlan() {
+
+    let name = document.getElementById("planName").value.trim();
+    let caloriesText = document.getElementById("planCalories").value;
+    let calories = Number(caloriesText);
+
+    if (name === "" || caloriesText === "" || !(calories > 0) || calories > 10000) {
+        setPlanMessage("Enter a food name and calories from 1 to 10000.", true);
+        return;
+    }
+
+    let servings = readServings("planServings", function (text) {
+        setPlanMessage(text, true);
+    });
+
+    if (servings === null) return;
+
+    pushPlanItem(name, "", calories, servings);
+
+    document.getElementById("planName").value = "";
+    document.getElementById("planCalories").value = "";
+
+}
+
+function logPlanItem(item) {
+
+    if (isLogged(item)) return;
+
+    logFood(planLabel(item), planCalories(item), item.meal, item.id);
 
 }
 
 function togglePlanItem(item) {
 
-    if (selectedDay !== todayIndex()) return;
+    if (item.day !== todayIndex()) return;
 
     if (isLogged(item)) {
 
@@ -829,7 +925,7 @@ function togglePlanItem(item) {
         showFoods();
     }
     else {
-        logFood(planLabel(item), planCalories(item), item.meal, item.id);
+        logPlanItem(item);
     }
 
     showPlan();
@@ -838,14 +934,10 @@ function togglePlanItem(item) {
 
 function logAllPlanned() {
 
-    if (selectedDay !== todayIndex()) return;
-
-    let items = planItems(selectedDay);
+    let items = planItems(todayIndex());
 
     for (let i = 0; i < items.length; i++) {
-        if (!isLogged(items[i])) {
-            logFood(planLabel(items[i]), planCalories(items[i]), items[i].meal, items[i].id);
-        }
+        logPlanItem(items[i]);
     }
 
     showPlan();
@@ -903,17 +995,12 @@ function showPlan() {
 
     list.innerHTML = "";
 
-    if (programMode) {
-        document.getElementById("planHint").textContent = "Building " + DAY_NAMES[selectedDay] + "'s program. Add foods from the Food List.";
-    }
-    else {
-        document.getElementById("planHint").textContent = isToday
-            ? "Tick a food to log it to Today's Food."
-            : DAY_NAMES[selectedDay] + " plan. You can tick foods on the day itself.";
-    }
+    document.getElementById("planHint").textContent = isToday
+        ? "Tick a food to log it to Today's Food."
+        : DAY_NAMES[selectedDay] + " plan. You can tick foods on the day itself.";
 
     if (items.length === 0) {
-        list.appendChild(el("li", "empty", "Nothing planned. Tap Create Meal Prep Program in the Food List."));
+        list.appendChild(el("li", "empty", "Nothing planned. Tap + Add Food to start."));
     }
 
     for (let m = 0; m < MEALS.length; m++) {
@@ -985,8 +1072,144 @@ function showPlan() {
 
     document.getElementById("logAllBtn").disabled = !isToday || pending === 0;
     document.getElementById("clearDayBtn").disabled = items.length === 0;
+    document.getElementById("copyPanelBtn").disabled = items.length === 0;
+
+    if (items.length === 0 && openPanel === "copy") {
+        setPanel("");
+    }
 
     lastPlanned = null;
+
+}
+
+function refreshPanelTitles() {
+
+    document.getElementById("addPanelTitle").textContent = "Adding to " + DAY_NAMES[selectedDay];
+    document.getElementById("copyPanelTitle").textContent = "Copy " + DAY_NAMES[selectedDay] + " to:";
+
+}
+
+function setPanel(name) {
+
+    openPanel = name;
+    copyTargets = [];
+
+    document.getElementById("addPanel").hidden = name !== "add";
+    document.getElementById("copyPanel").hidden = name !== "copy";
+
+    document.getElementById("addPanelBtn").classList.toggle("active", name === "add");
+    document.getElementById("copyPanelBtn").classList.toggle("active", name === "copy");
+    document.getElementById("addPanelBtn").setAttribute("aria-expanded", name === "add" ? "true" : "false");
+    document.getElementById("copyPanelBtn").setAttribute("aria-expanded", name === "copy" ? "true" : "false");
+
+    refreshPanelTitles();
+
+    if (name === "add") showPlanFoods();
+    if (name === "copy") renderCopyChips();
+
+}
+
+function togglePanel(name) {
+
+    setPanel(openPanel === name ? "" : name);
+
+}
+
+function renderCopyChips() {
+
+    let chips = document.getElementById("copyChips");
+    chips.innerHTML = "";
+
+    for (let day = 0; day < 7; day++) {
+
+        if (day === selectedDay) continue;
+
+        let selected = copyTargets.indexOf(day) !== -1;
+        let filled = planItems(day).length > 0;
+
+        let chip = el("button", "chip" + (selected ? " selected" : "") + (filled ? " filled" : ""), DAY_SHORT[day]);
+        chip.type = "button";
+        chip.setAttribute("aria-pressed", selected ? "true" : "false");
+        chip.title = filled ? DAY_NAMES[day] + " already has a plan (it will be replaced)" : DAY_NAMES[day];
+        chip.onclick = function () {
+            toggleCopyTarget(day);
+        };
+
+        chips.appendChild(chip);
+
+    }
+
+}
+
+function toggleCopyTarget(day) {
+
+    let position = copyTargets.indexOf(day);
+
+    if (position === -1) copyTargets.push(day);
+    else copyTargets.splice(position, 1);
+
+    renderCopyChips();
+
+}
+
+function pickCopyDays(kind) {
+
+    copyTargets = [];
+
+    for (let day = 0; day < 7; day++) {
+        if (day === selectedDay) continue;
+        if (kind === "all" || day < 5) copyTargets.push(day);
+    }
+
+    renderCopyChips();
+
+}
+
+function copyDay() {
+
+    let source = planItems(selectedDay);
+
+    if (source.length === 0) {
+        setPlanMessage("Nothing to copy. Add foods to this day first.", true);
+        return;
+    }
+
+    if (copyTargets.length === 0) {
+        setPlanMessage("Pick at least one day to copy to.", true);
+        return;
+    }
+
+    let targets = copyTargets.slice().sort(function (a, b) {
+        return a - b;
+    });
+
+    plan = plan.filter(function (item) {
+        return targets.indexOf(item.day) === -1;
+    });
+
+    for (let t = 0; t < targets.length; t++) {
+        for (let i = 0; i < source.length; i++) {
+            plan.push({
+                id: newId(),
+                day: targets[t],
+                name: source[i].name,
+                serving: source[i].serving,
+                calories: source[i].calories,
+                servings: source[i].servings,
+                meal: source[i].meal
+            });
+        }
+    }
+
+    let names = targets.map(function (day) {
+        return DAY_SHORT[day];
+    }).join(", ");
+
+    setPanel("");
+    showPlan();
+    showFoods();
+    saveData();
+    setPlanMessage("Copied to " + names + ".", false);
 
 }
 
@@ -994,16 +1217,13 @@ function initPlan() {
 
     document.getElementById("mealSelect").value = defaultMeal();
     document.getElementById("foodMeal").value = defaultMeal();
+    document.getElementById("planMeal").value = defaultMeal();
 
     renderDayTabs();
+    setPanel("");
     showPlan();
 
 }
-
-initPlan();
-showFoods();
-showFoodList();
-
 
 // ---------- Login and Create Account ----------
 // Accounts are stored in this browser only (localStorage). This is a front-end
@@ -1320,4 +1540,3 @@ function initKeys() {
 }
 
 initKeys();
-
