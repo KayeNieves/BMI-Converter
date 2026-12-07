@@ -6,11 +6,19 @@ let lastAdded = null;
 let lastPlanned = null;
 let openPanel = "";
 let copyTargets = [];
-let planMessageTimer = null;
 let selectedDay = todayIndex();
 let currentUser = null;
 let clearTimer = null;
-let foodMessageTimer = null;
+let clearTodayTimer = null;
+let currentScreen = "today";
+let loadedDate = todayKey();
+let toastTimer = null;
+let water = { entries: [] };
+let waterSettings = { reminders: false, hours: 2, notify: false };
+let waterLastDrink = 0;
+let waterLastReminder = 0;
+let sessionStart = Date.now();
+let waterTimer = null;
 
 const MEALS = [
     { id: "breakfast", label: "Breakfast" },
@@ -131,7 +139,10 @@ function saveData() {
             height: document.getElementById("height").value,
             age: document.getElementById("age").value,
             sex: document.getElementById("sex").value,
-            activity: document.getElementById("activity").value
+            activity: document.getElementById("activity").value,
+            water: { date: todayKey(), entries: water.entries },
+            waterSettings: waterSettings,
+            lastDrink: waterLastDrink
         }));
     }
     catch (error) {
@@ -184,13 +195,19 @@ function loadData() {
 
     foods = [];
     plan = [];
+    water = { entries: [] };
+    waterSettings = { reminders: false, hours: 2, notify: false };
+    waterLastDrink = 0;
+    waterLastReminder = 0;
+
+    hideReminder();
 
     try {
         let saved = JSON.parse(localStorage.getItem(dataKey()));
 
         if (saved !== null && typeof saved === "object") {
 
-            // Today's Food starts fresh on a new day
+            // Today's Food and water start fresh on a new day
             if (Array.isArray(saved.foods) && (!saved.date || saved.date === todayKey())) {
                 foods = saved.foods.map(cleanFood).filter(Boolean);
             }
@@ -198,6 +215,23 @@ function loadData() {
             if (Array.isArray(saved.plan)) {
                 plan = saved.plan.map(cleanPlanItem).filter(Boolean);
             }
+
+            if (saved.water && saved.water.date === todayKey() && Array.isArray(saved.water.entries)) {
+                water.entries = saved.water.entries.filter(function (amount) {
+                    return Number.isFinite(amount) && amount > 0 && amount <= 2000;
+                }).slice(0, 300);
+            }
+
+            if (saved.waterSettings && typeof saved.waterSettings === "object") {
+                waterSettings.reminders = saved.waterSettings.reminders === true;
+                waterSettings.notify = saved.waterSettings.notify === true;
+
+                if ([1, 2, 3, 4].indexOf(saved.waterSettings.hours) !== -1) {
+                    waterSettings.hours = saved.waterSettings.hours;
+                }
+            }
+
+            if (Number.isFinite(saved.lastDrink)) waterLastDrink = saved.lastDrink;
 
             if (saved.goal) document.getElementById("goal").value = saved.goal;
             if (saved.weight) document.getElementById("weight").value = saved.weight;
@@ -210,11 +244,16 @@ function loadData() {
     catch (error) {
     }
 
+    loadedDate = todayKey();
     selectedDay = todayIndex();
+
+    showGreeting();
     renderDayTabs();
     setPanel("");
     showFoods();
     showPlan();
+    showWaterSettings();
+    showWater();
 
     if (document.getElementById("weight").value !== "" && document.getElementById("height").value !== "") {
         calculateBMI();
@@ -297,6 +336,7 @@ function calculateBMI() {
 
     countUp(result.querySelector(".bmi-num"), bmi);
 
+    showWater();
     saveData();
 
     return true;
@@ -313,6 +353,7 @@ function resetBMI() {
     document.getElementById("result").innerHTML = "";
     document.getElementById("goalNote").textContent = "";
 
+    showWater();
     saveData();
 
 }
@@ -373,6 +414,7 @@ function suggestGoal() {
 
     document.getElementById("goal").value = goal;
     updateSummary();
+    showWater();
 
     setGoalNote(
         "Suggested goal: <b>" + goal + " kcal/day</b> to " + reason +
@@ -406,17 +448,29 @@ let foodList = [
     { name: "Soft drink", serving: "1 can (355 ml)", calories: 140 }
 ];
 
+function showToast(text, isError) {
+
+    let toast = document.getElementById("toast");
+
+    toast.textContent = text;
+    toast.className = isError ? "toast error" : "toast";
+    toast.hidden = false;
+
+    // restart the entrance animation for back-to-back toasts
+    toast.style.animation = "none";
+    void toast.offsetWidth;
+    toast.style.animation = "";
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+        toast.hidden = true;
+    }, 2600);
+
+}
+
 function setFoodMessage(text, isError) {
 
-    let message = document.getElementById("foodMessage");
-
-    message.textContent = text;
-    message.className = isError ? "food-message error" : "food-message";
-
-    clearTimeout(foodMessageTimer);
-    foodMessageTimer = setTimeout(function () {
-        message.textContent = "";
-    }, 2500);
+    showToast(text, isError);
 
 }
 
@@ -543,14 +597,19 @@ function addFood() {
     let calories = Number(caloriesText);
 
     if (name === "" || caloriesText === "" || !(calories > 0) || calories > 10000) {
-        document.getElementById("calorieMessage").textContent = "Please enter a food name and calories from 1 to 10000.";
+        document.getElementById("calorieMessage").textContent = "Enter a food name and calories from 1 to 10000.";
         return;
     }
 
-    logFood(name, calories, document.getElementById("mealSelect").value, "");
+    let meal = document.getElementById("mealSelect").value;
+
+    logFood(name, calories, meal, "");
 
     document.getElementById("foodName").value = "";
     document.getElementById("foodCalories").value = "";
+
+    closeSheet();
+    showToast("Added to " + mealLabel(meal) + ".");
 
 }
 
@@ -585,7 +644,7 @@ function showFoods() {
     list.innerHTML = "";
 
     if (foods.length === 0 && pending.length === 0) {
-        list.appendChild(el("li", "empty", "No food added yet."));
+        list.appendChild(el("li", "empty", "Nothing logged yet. Tap + Add, or pick from the Foods tab."));
     }
 
     if (pending.length > 0) {
@@ -679,6 +738,8 @@ function showFoods() {
 
 }
 
+const RING_LENGTH = 2 * Math.PI * 52;
+
 function updateSummary() {
 
     let eaten = 0;
@@ -688,47 +749,35 @@ function updateSummary() {
     }
 
     let goal = Number(document.getElementById("goal").value);
-    let summary = "<p>Eaten: <b>" + eaten + " kcal</b></p>";
+    let ring = document.getElementById("ringProgress");
 
-    let barFill = document.getElementById("barFill");
-    let barLabel = document.getElementById("barLabel");
+    document.getElementById("statEaten").textContent = eaten;
 
     if (goal > 0) {
 
-        let percent = Math.round(eaten / goal * 100);
-
-        barFill.style.width = Math.min(eaten / goal * 100, 100) + "%";
-        barFill.className = "bar-fill";
-
-        if (eaten > goal) {
-            barFill.className = "bar-fill over";
-        }
-        else if (percent >= 90) {
-            barFill.className = "bar-fill warning";
-        }
-
-        barLabel.textContent = eaten + " / " + goal + " kcal (" + percent + "%)";
-
+        let share = eaten / goal;
         let remaining = goal - eaten;
 
-        summary += "<p>Goal: <b>" + goal + " kcal</b></p>";
+        ring.style.strokeDashoffset = RING_LENGTH * (1 - Math.min(share, 1));
+        ring.setAttribute("class", "ring-progress" + (eaten > goal ? " over" : share >= 0.9 ? " warn" : ""));
 
-        if (remaining >= 0) {
-            summary += "<p class=\"remaining\">Remaining: <b>" + remaining + " kcal</b></p>";
-        }
-        else {
-            summary += "<p class=\"remaining over\">Over by <b>" + Math.abs(remaining) + " kcal</b></p>";
-        }
+        document.getElementById("ringValue").textContent = Math.abs(remaining);
+        document.getElementById("ringLabel").textContent = remaining >= 0 ? "kcal left" : "kcal over";
+        document.getElementById("statGoal").textContent = goal;
+        document.getElementById("statLeft").textContent = remaining >= 0 ? remaining : "+" + Math.abs(remaining);
 
     }
     else {
-        barFill.style.width = "0%";
-        barFill.className = "bar-fill";
-        barLabel.textContent = "Enter a daily goal to see the bar.";
-        summary += "<p>Enter a daily goal to see your remaining calories.</p>";
-    }
 
-    document.getElementById("calorieSummary").innerHTML = summary;
+        ring.style.strokeDashoffset = RING_LENGTH;
+        ring.setAttribute("class", "ring-progress");
+
+        document.getElementById("ringValue").textContent = "-";
+        document.getElementById("ringLabel").textContent = "set a goal";
+        document.getElementById("statGoal").textContent = "-";
+        document.getElementById("statLeft").textContent = "-";
+
+    }
 
     saveData();
 
@@ -828,15 +877,7 @@ function selectDay(day) {
 
 function setPlanMessage(text, isError) {
 
-    let message = document.getElementById("planMessage");
-
-    message.textContent = text;
-    message.className = isError ? "food-message error" : "food-message";
-
-    clearTimeout(planMessageTimer);
-    planMessageTimer = setTimeout(function () {
-        message.textContent = "";
-    }, 2500);
+    showToast(text, isError);
 
 }
 
@@ -1225,6 +1266,407 @@ function initPlan() {
 
 }
 
+// ---------- Navigation ----------
+
+const SCREENS = ["today", "plan", "foods", "profile"];
+
+function showScreen(name) {
+
+    if (SCREENS.indexOf(name) === -1) return;
+
+    currentScreen = name;
+
+    for (let i = 0; i < SCREENS.length; i++) {
+
+        let active = SCREENS[i] === name;
+        let tab = document.getElementById("tab-" + SCREENS[i]);
+
+        document.getElementById("screen-" + SCREENS[i]).hidden = !active;
+        tab.classList.toggle("active", active);
+
+        if (active) tab.setAttribute("aria-current", "page");
+        else tab.removeAttribute("aria-current");
+
+    }
+
+    try {
+        sessionStorage.setItem("screen", name);
+    }
+    catch (error) {
+    }
+
+    window.scrollTo(0, 0);
+
+}
+
+function editGoal() {
+
+    showScreen("profile");
+
+    let goal = document.getElementById("goal");
+
+    goal.focus();
+    goal.select();
+
+}
+
+function stepValue(id, delta) {
+
+    let input = document.getElementById(id);
+    let value = Number(input.value);
+
+    if (!(value > 0)) value = 1;
+
+    input.value = formatServings(Math.min(20, Math.max(0.5, value + delta)));
+
+}
+
+// ---------- Add food sheet ----------
+
+function openSheet() {
+
+    document.getElementById("calorieMessage").textContent = "";
+    document.getElementById("mealSelect").value = defaultMeal();
+    document.getElementById("sheet").hidden = false;
+
+    setTimeout(function () {
+        document.getElementById("foodName").focus();
+    }, 50);
+
+}
+
+function closeSheet() {
+
+    document.getElementById("sheet").hidden = true;
+
+}
+
+function sheetBackdrop(event) {
+
+    if (event.target.id === "sheet") closeSheet();
+
+}
+
+function browseFoods() {
+
+    closeSheet();
+    showScreen("foods");
+    document.getElementById("foodSearch").focus();
+
+}
+
+function resetClearToday() {
+
+    clearTimeout(clearTodayTimer);
+    clearTodayTimer = null;
+    document.getElementById("clearTodayBtn").textContent = "Clear today";
+
+}
+
+function clearToday() {
+
+    if (clearTodayTimer === null) {
+        document.getElementById("clearTodayBtn").textContent = "Tap again to clear";
+        clearTodayTimer = setTimeout(resetClearToday, 3000);
+        return;
+    }
+
+    resetClearToday();
+    resetCalories();
+    showToast("Today's food cleared.");
+
+}
+
+document.addEventListener("keydown", function (event) {
+
+    if (event.key === "Escape") closeSheet();
+
+});
+
+// ---------- Hydration ----------
+
+const GLASS_ML = 250;
+
+const WATER_TIPS = [
+    "Start your day with a glass of water.",
+    "A glass before each meal is an easy habit.",
+    "Sip steadily through the day instead of all at once.",
+    "Keep a bottle where you can see it.",
+    "Drink a little extra when it is hot or when you exercise.",
+    "Fruits, vegetables and soups also count toward your water."
+];
+
+function waterTotal() {
+
+    let total = 0;
+
+    for (let i = 0; i < water.entries.length; i++) {
+        total += water.entries[i];
+    }
+
+    return total;
+
+}
+
+function waterIsActive() {
+
+    return Number(document.getElementById("activity").value) >= 1.55;
+
+}
+
+function waterGoal() {
+
+    let weight = Number(document.getElementById("weight").value);
+
+    if (!(weight > 0)) return 2000;
+
+    let goal = Math.round((weight * 35 + (waterIsActive() ? 500 : 0)) / 50) * 50;
+
+    return Math.min(4500, Math.max(1500, goal));
+
+}
+
+function showWater() {
+
+    let total = waterTotal();
+    let goal = waterGoal();
+    let share = Math.min(total / goal, 1);
+    let weight = Number(document.getElementById("weight").value);
+    let reached = total >= goal;
+
+    document.getElementById("waterMl").textContent = total;
+    document.getElementById("waterGoal").textContent = goal;
+    document.getElementById("waterGlasses").textContent = Math.floor(total / GLASS_ML) + " of " + Math.ceil(goal / GLASS_ML) + " glasses";
+    document.getElementById("waterFill").style.transform = "translateY(" + (114 - share * 104) + "px)";
+    document.getElementById("waterUndo").disabled = water.entries.length === 0;
+    document.getElementById("waterCard").classList.toggle("done", reached);
+
+    document.getElementById("waterStatus").textContent = reached
+        ? "Goal reached"
+        : (waterSettings.reminders ? "Reminder every " + waterSettings.hours + "h" : "Reminders off");
+
+    document.getElementById("waterNote").textContent = weight > 0
+        ? "Ideal for you: about " + goal + " ml a day (35 ml per kg" + (waterIsActive() ? ", plus 500 ml for an active lifestyle" : "") + "). Needs vary, so treat this as an estimate."
+        : "Ideal: about 2000 ml (8 glasses) a day. Add your weight in Profile for a personal goal.";
+
+    document.getElementById("waterTip").textContent = WATER_TIPS[new Date().getDate() % WATER_TIPS.length];
+
+    if (reached) hideReminder();
+
+}
+
+function addWater(amount) {
+
+    let before = waterTotal();
+
+    water.entries.push(amount);
+    waterLastDrink = Date.now();
+
+    hideReminder();
+    showWater();
+    saveData();
+
+    if (before < waterGoal() && waterTotal() >= waterGoal()) {
+        showToast("Daily water goal reached. Nice work!");
+    }
+    else {
+        showToast("+" + amount + " ml. " + waterTotal() + " of " + waterGoal() + " ml today.");
+    }
+
+}
+
+function undoWater() {
+
+    if (water.entries.length === 0) return;
+
+    water.entries.pop();
+
+    showWater();
+    saveData();
+
+}
+
+function showReminder() {
+
+    document.getElementById("waterReminderText").textContent = "You have had " + waterTotal() + " of " + waterGoal() + " ml today.";
+    document.getElementById("waterReminder").hidden = false;
+
+}
+
+function hideReminder() {
+
+    document.getElementById("waterReminder").hidden = true;
+
+}
+
+function dismissReminder() {
+
+    hideReminder();
+
+}
+
+function remindWater() {
+
+    waterLastReminder = Date.now();
+
+    showReminder();
+    showToast("Time for a glass of water.");
+
+    if (waterSettings.notify && typeof Notification !== "undefined" && Notification.permission === "granted") {
+        try {
+            new Notification("Time for some water", {
+                body: "You have had " + waterTotal() + " of " + waterGoal() + " ml today."
+            });
+        }
+        catch (error) {
+        }
+    }
+
+}
+
+function checkWater() {
+
+    if (currentUser === null) return;
+
+    if (loadedDate !== todayKey()) {
+        loadData();
+        return;
+    }
+
+    if (!waterSettings.reminders) return;
+    if (waterTotal() >= waterGoal()) return;
+
+    let hour = new Date().getHours();
+
+    if (hour < 7 || hour >= 22) return;
+
+    let last = Math.max(waterLastDrink, waterLastReminder, sessionStart);
+
+    if (Date.now() - last >= waterSettings.hours * 3600000) {
+        remindWater();
+    }
+
+}
+
+function startWaterTimer() {
+
+    stopWaterTimer();
+    waterTimer = setInterval(checkWater, 60000);
+
+}
+
+function stopWaterTimer() {
+
+    clearInterval(waterTimer);
+    waterTimer = null;
+
+}
+
+document.addEventListener("visibilitychange", function () {
+
+    if (!document.hidden) checkWater();
+
+});
+
+function showWaterSettings() {
+
+    let supported = typeof Notification !== "undefined";
+    let granted = supported && Notification.permission === "granted";
+    let denied = supported && Notification.permission === "denied";
+    let button = document.getElementById("notifyBtn");
+    let note = document.getElementById("notifyNote");
+
+    document.getElementById("waterRemindersToggle").checked = waterSettings.reminders;
+    document.getElementById("waterEvery").value = String(waterSettings.hours);
+
+    if (!supported) {
+        button.disabled = true;
+        button.textContent = "Browser alerts not supported";
+        note.textContent = "Reminders still appear inside the app.";
+    }
+    else if (denied) {
+        button.disabled = true;
+        button.textContent = "Browser alerts blocked";
+        note.textContent = "Allow notifications for this site in your browser settings to turn them on.";
+    }
+    else if (granted && waterSettings.notify) {
+        button.disabled = false;
+        button.textContent = "Turn off browser alerts";
+        note.textContent = "Alerts work while this page is open in your browser. Reminders run between 7 AM and 10 PM.";
+    }
+    else {
+        button.disabled = false;
+        button.textContent = "Enable browser alerts";
+        note.textContent = "Reminders work while this page is open. Browser alerts also show when you are on another tab.";
+    }
+
+}
+
+function setWaterReminders(on) {
+
+    waterSettings.reminders = on;
+    waterLastReminder = Date.now();
+
+    showWaterSettings();
+    showWater();
+    saveData();
+    showToast(on ? "Water reminders on." : "Water reminders off.");
+
+}
+
+function setWaterEvery(hours) {
+
+    waterSettings.hours = Number(hours);
+    waterLastReminder = Date.now();
+
+    showWater();
+    saveData();
+
+}
+
+function requestWaterNotifications() {
+
+    if (typeof Notification === "undefined") return;
+
+    if (waterSettings.notify && Notification.permission === "granted") {
+        waterSettings.notify = false;
+        showWaterSettings();
+        saveData();
+        return;
+    }
+
+    Notification.requestPermission().then(function (permission) {
+
+        waterSettings.notify = permission === "granted";
+
+        if (waterSettings.notify) {
+            waterSettings.reminders = true;
+            showToast("Browser alerts on.");
+        }
+
+        showWaterSettings();
+        showWater();
+        saveData();
+
+    });
+
+}
+
+function showGreeting() {
+
+    if (currentUser === null) return;
+
+    let hour = new Date().getHours();
+    let part = hour < 12 ? "Good morning" : (hour < 18 ? "Good afternoon" : "Good evening");
+
+    document.getElementById("greeting").textContent = part + ", " + currentUser;
+    document.getElementById("todayDate").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    document.getElementById("userName").textContent = currentUser;
+    document.getElementById("avatarLetter").textContent = currentUser.charAt(0).toUpperCase();
+    document.getElementById("profileLetter").textContent = currentUser.charAt(0).toUpperCase();
+
+}
+
 // ---------- Login and Create Account ----------
 // Accounts are stored in this browser only (localStorage). This is a front-end
 // prototype for later; a real login needs a backend server.
@@ -1353,17 +1795,29 @@ function showLoggedIn(name) {
 
     document.getElementById("authCard").hidden = true;
     document.getElementById("app").hidden = false;
-    document.getElementById("topBar").hidden = false;
-    document.getElementById("userLabel").textContent = "Logged in as " + name;
+
+    sessionStart = Date.now();
+    startWaterTimer();
+
+    let screen = "today";
+
+    try {
+        screen = sessionStorage.getItem("screen") || "today";
+    }
+    catch (error) {
+    }
+
+    showScreen(SCREENS.indexOf(screen) === -1 ? "today" : screen);
 
 }
 
 function showLoggedOut() {
 
+    stopWaterTimer();
+    closeSheet();
+
     document.getElementById("app").hidden = true;
-    document.getElementById("topBar").hidden = true;
     document.getElementById("authCard").hidden = false;
-    document.getElementById("userLabel").textContent = "";
 
     showAuth("login");
 
@@ -1476,6 +1930,7 @@ function logout() {
 
     currentUser = null;
 
+    stopWaterTimer();
     resetCalories();
     resetBMI();
 
@@ -1540,4 +1995,3 @@ function initKeys() {
 }
 
 initKeys();
-// ---------- For further enhancement ----------
